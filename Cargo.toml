@@ -1,0 +1,19 @@
+[package]
+name = "patchuri_pdf_studio"
+version = "0.1.0"
+edition = "2021"
+base64 = "0.22"
+
+[dependencies]
+dioxus = { version = "0.5.6", features = ["desktop"] }
+image = { version = "0.25", default-features = false, features = ["ico"] }
+rfd = "0.14"
+lopdf = "0.32"
+tokio = { version = "1.0", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+base64 = "0.23.1"
+rayon = "1.12.0"
+notify-rust = "4.19.0"
+
+[build-dependencies]
+winres = "0.1"
