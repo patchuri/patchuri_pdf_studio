@@ -30,7 +30,7 @@ export component TabReadEdit inherits VerticalLayout {
 
     // Top Ribbon Toolbar (Segmented Controls & Action Groups)
     Rectangle {
-        height: 60px;
+        height: 62px;
         background: #ffffff;
         border-width: 1px;
         border-color: #e2e8f0;
@@ -38,25 +38,28 @@ export component TabReadEdit inherits VerticalLayout {
         HorizontalLayout {
             padding-left: 20px;
             padding-right: 20px;
-            padding-top: 11px;
-            padding-bottom: 11px;
-            spacing: 18px;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            spacing: 16px;
             alignment: start;
 
-            // 1. Berkas Utama
+            // 1. Berkas Utama: Buka PDF (Merah) & Simpan
             HorizontalLayout {
                 spacing: 10px;
                 alignment: center;
 
                 RibbonButton {
                     label: "Buka PDF";
+                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                     primary: true;
-                    min-btn-width: 105px;
+                    min-btn-width: 110px;
                     clicked => { root.open-edit-pdf(); }
                 }
+
                 RibbonButton {
                     label: "Simpan";
-                    min-btn-width: 90px;
+                    icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8";
+                    min-btn-width: 95px;
                     enabled: root.has-edit-file && !root.is-processing;
                     clicked => { root.save-edited-pdf(); }
                 }
@@ -73,7 +76,7 @@ export component TabReadEdit inherits VerticalLayout {
                 alignment: center;
                 Rectangle {
                     height: 38px;
-                    background: #f1f5f9;
+                    background: #f8fafc;
                     border-radius: 8px;
                     border-width: 1px;
                     border-color: #cbd5e1;
@@ -118,7 +121,7 @@ export component TabReadEdit inherits VerticalLayout {
                 alignment: center;
                 Rectangle {
                     height: 38px;
-                    background: #f1f5f9;
+                    background: #f8fafc;
                     border-radius: 8px;
                     border-width: 1px;
                     border-color: #cbd5e1;
@@ -130,7 +133,7 @@ export component TabReadEdit inherits VerticalLayout {
                         alignment: center;
 
                         ToolSegmentButton {
-                            label: "−";
+                            label: "-";
                             enabled: root.has-edit-file && root.zoom-percent > 50;
                             clicked => { root.zoom-out(); }
                         }
@@ -158,26 +161,31 @@ export component TabReadEdit inherits VerticalLayout {
                 Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
             }
 
-            // 4. Alat Manipulasi Halaman
+            // 4. Alat Manipulasi Halaman: Putar & Hapus (Bersih dari Tofu Glyphs)
             HorizontalLayout {
                 spacing: 10px;
                 alignment: center;
 
                 RibbonButton {
                     label: "Putar -90°";
-                    min-btn-width: 104px;
+                    icon-path: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
+                    min-btn-width: 110px;
                     enabled: root.has-edit-file && !root.is-processing;
                     clicked => { root.apply-rotate(-90); }
                 }
+
                 RibbonButton {
                     label: "Putar +90°";
-                    min-btn-width: 104px;
+                    icon-path: "M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5";
+                    min-btn-width: 110px;
                     enabled: root.has-edit-file && !root.is-processing;
                     clicked => { root.apply-rotate(90); }
                 }
+
                 RibbonButton {
-                    label: "Hapus Halaman";
-                    min-btn-width: 124px;
+                    label: "Hapus Hal";
+                    icon-path: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
+                    min-btn-width: 115px;
                     is-danger: true;
                     enabled: root.has-edit-file && root.total-pages > 1 && !root.is-processing;
                     clicked => { root.apply-delete-page(); }
@@ -278,7 +286,7 @@ export component TabReadEdit inherits VerticalLayout {
             }
         }
 
-        // KOLOM TENGAH: KANVAS DOKUMEN PDF (Neutral Clean Canvas)
+        // KOLOM TENGAH: KANVAS DOKUMEN PDF
         Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
@@ -330,7 +338,6 @@ export component TabReadEdit inherits VerticalLayout {
                 content-height: max(self.height, page-sheet.height + 64px);
 
                 page-sheet := Rectangle {
-                    // Responsif: ukuran kertas otomatis menyesuaikan viewport canvas & zoom
                     property <length> base-sheet-height: max(400px, parent.height - 64px);
                     property <length> base-sheet-width: self.base-sheet-height * 595 / 842;
 
@@ -429,7 +436,15 @@ export component TabReadEdit inherits VerticalLayout {
                                 padding: 10px;
                                 spacing: 8px;
                                 alignment: start;
-                                Text { text: "💡"; font-size: 12px; }
+                                Path {
+                                    width: 14px;
+                                    height: 14px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: #991b1b;
+                                    stroke-width: 2.0px;
+                                    commands: "M12 16v-4 M12 8h.01 M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0z";
+                                }
                                 Text {
                                     text: "Klik pada kertas PDF untuk memilih koordinat posisi teks stempel secara otomatis.";
                                     color: #991b1b;
@@ -460,7 +475,7 @@ export component TabReadEdit inherits VerticalLayout {
                         VerticalLayout {
                             spacing: 4px;
                             Text {
-                                text: "Teks Stempel Merah";
+                                text: "Teks / Stempel Merah";
                                 color: #334155;
                                 font-size: 12px;
                                 font-weight: 600;
@@ -497,10 +512,12 @@ export component TabReadEdit inherits VerticalLayout {
                             }
                         }
 
-                        // Tombol Aksi Sisipkan
+                        // Tombol Aksi Sisipkan (Merah Primer)
                         RibbonButton {
-                            label: "✍ Sisipkan Teks ke PDF";
+                            label: "Sisipkan Teks ke PDF";
+                            icon-path: "M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z";
                             primary: true;
+                            btn-height: 40px;
                             enabled: !root.is-processing;
                             clicked => { root.apply-watermark(); }
                         }
@@ -509,8 +526,10 @@ export component TabReadEdit inherits VerticalLayout {
 
                         // Tombol Simpan Dokumen
                         RibbonButton {
-                            label: "💾 Simpan Hasil Edit";
+                            label: "Simpan Hasil Edit";
+                            icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z";
                             primary: false;
+                            btn-height: 40px;
                             enabled: !root.is-processing;
                             clicked => { root.save-edited-pdf(); }
                         }

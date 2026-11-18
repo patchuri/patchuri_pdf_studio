@@ -14,10 +14,10 @@ export component AppWindow inherits Window {
 
     title: "RSHGW PDF Studio";
     icon: root.app-icon;
-    preferred-width: 1200px;
-    preferred-height: 780px;
-    min-width: 950px;
-    min-height: 620px;
+    preferred-width: 1240px;
+    preferred-height: 800px;
+    min-width: 1000px;
+    min-height: 640px;
     background: #ffffff;
     default-font-family: "Segoe UI";
 
@@ -55,9 +55,14 @@ export component AppWindow inherits Window {
 
     // State Tab Pisah / Split
     in-out property <string> split-file-name: "";
+    in-out property <string> split-file-path: "";
+    in-out property <string> split-file-size: "";
     in-out property <int> split-total-pages: 0;
-    in-out property <string> split-mode: "all";
-    in-out property <string> split-range: "1-5";
+    in-out property <int> split-preview-page: 1;
+    in-out property <image> split-preview-image;
+    in-out property <bool> split-has-preview: false;
+    in-out property <string> split-mode: "range"; // default "range" mencocokkan desain referensi
+    in-out property <string> split-range: "1-1";
 
     // State Tab PDF ke Word & Foto
     in-out property <string> export-file-name: "";
@@ -102,6 +107,7 @@ export component AppWindow inherits Window {
 
     // Callbacks Tab Lain
     callback split-pick-file();
+    callback split-change-page(int);
     callback handle-split();
     callback export-pick-file();
     callback handle-export();
@@ -116,14 +122,14 @@ export component AppWindow inherits Window {
         padding: 0px;
         spacing: 0px;
 
-        // 1. Top Crimson Signature Header (Merah PDF Studio Elegan)
+        // 1. Top Crimson Signature Header (Merah PDF Studio Khas & Elegan)
         Rectangle {
-            height: 48px;
+            height: 52px;
             background: #DC2626;
 
             HorizontalLayout {
-                padding-left: 18px;
-                padding-right: 18px;
+                padding-left: 20px;
+                padding-right: 20px;
                 alignment: space-between;
 
                 // Kiri: Brand Logo & Title
@@ -131,38 +137,45 @@ export component AppWindow inherits Window {
                     spacing: 12px;
                     alignment: center;
 
-                    // Logo Box (Ukuran presisi tidak akan gepeng / terdistorsi)
-                    Rectangle {
-                        width: 32px;
-                        height: 32px;
-                        border-radius: 6px;
-                        background: #ffffff;
+                    // Logo Box White (Presisi di tengah vertikal & teks PDF presisi di tengah box)
+                    VerticalLayout {
+                        alignment: center;
+                        width: 34px;
 
-                        Text {
-                            text: "PDF";
-                            color: #DC2626;
-                            font-size: 11px;
-                            font-weight: 900;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        Rectangle {
+                            width: 34px;
+                            height: 34px;
+                            border-radius: 8px;
+                            background: #ffffff;
+
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "PDF";
+                                color: #DC2626;
+                                font-size: 12px;
+                                font-weight: 900;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
                         }
                     }
 
                     VerticalLayout {
                         alignment: center;
-                        spacing: 1px;
+                        spacing: 2px;
 
                         Text {
                             text: "RSHGW PDF Studio";
                             color: #ffffff;
-                            font-size: 15px;
+                            font-size: 15.5px;
                             font-weight: 700;
                         }
 
                         Text {
                             text: "Native Rust GPU-Accelerated PDF Utility Suite";
                             color: #fecaca;
-                            font-size: 10.5px;
+                            font-size: 11px;
                             font-weight: 400;
                         }
                     }
@@ -174,65 +187,79 @@ export component AppWindow inherits Window {
                     Text {
                         text: "v0.2.0 Slint";
                         color: #fecaca;
-                        font-size: 11px;
+                        font-size: 11.5px;
                         font-weight: 500;
                     }
                 }
             }
         }
 
-        // 2. Tab Navigation Bar (Latar Putih Bersih dengan Garis Bawah Merah)
+        // 2. Tab Navigation Bar (Latar Putih dengan Navigasi Tab Flat & Indikator Underline Merah)
         Rectangle {
-            height: 42px;
+            height: 46px;
             background: #ffffff;
-            border-width: 1px;
-            border-color: #e2e8f0;
+
+            // Garis pembatas bawah bar tab
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                width: 100%;
+                background: #e2e8f0;
+            }
 
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                spacing: 4px;
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: 0px;
+                padding-bottom: 0px;
+                spacing: 6px;
                 alignment: start;
 
                 NavTabButton {
                     label: "Read & Edit";
-                    icon-text: "📝";
+                    icon-path: "M12 20h9 M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z";
                     is-active: root.active-tab == "read_edit";
                     clicked => { root.active-tab = "read_edit"; }
                 }
+
                 NavTabButton {
                     label: "Gabung PDF";
-                    icon-text: "⎘";
+                    icon-path: "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
                     is-active: root.active-tab == "gabung";
                     clicked => { root.active-tab = "gabung"; }
                 }
+
                 NavTabButton {
                     label: "Konversi ke PDF";
-                    icon-text: "⇆";
+                    icon-path: "M8 4L3 9l5 5 M3 9h18 M16 20l5-5-5-5 M21 15H3";
                     is-active: root.active-tab == "convert";
                     clicked => { root.active-tab = "convert"; }
                 }
+
                 NavTabButton {
                     label: "Pisah / Split";
-                    icon-text: "✂";
+                    icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
                     is-active: root.active-tab == "splitter";
                     clicked => { root.active-tab = "splitter"; }
                 }
+
                 NavTabButton {
                     label: "PDF ke Word & Foto";
-                    icon-text: "⇥";
+                    icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M11 15l3-3-3-3 M8 12h6";
                     is-active: root.active-tab == "pdf_to_office";
                     clicked => { root.active-tab = "pdf_to_office"; }
                 }
+
                 NavTabButton {
                     label: "Organize PDF";
-                    icon-text: "📑";
+                    icon-path: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
                     is-active: root.active-tab == "organize";
                     clicked => { root.active-tab = "organize"; }
                 }
+
                 NavTabButton {
                     label: "Kompres PDF";
-                    icon-text: "⤓";
+                    icon-path: "M4 14h6v6 M20 10h-6V4 M14 10l7-7 M3 21l7-7";
                     is-active: root.active-tab == "kompresor";
                     clicked => { root.active-tab = "kompresor"; }
                 }
@@ -306,11 +333,17 @@ export component AppWindow inherits Window {
             TabSplitter {
                 visible: root.active-tab == "splitter";
                 split-file-name: root.split-file-name;
+                split-file-path: root.split-file-path;
+                split-file-size: root.split-file-size;
                 split-total-pages: root.split-total-pages;
+                split-preview-page <=> root.split-preview-page;
+                split-preview-image: root.split-preview-image;
+                split-has-preview: root.split-has-preview;
                 split-mode <=> root.split-mode;
                 split-range <=> root.split-range;
                 is-processing: root.is-processing;
                 split-pick-file => { root.split-pick-file(); }
+                split-change-page(p) => { root.split-change-page(p); }
                 handle-split => { root.handle-split(); }
             }
 
@@ -344,14 +377,14 @@ export component AppWindow inherits Window {
 
         // 4. Footer Status Bar
         Rectangle {
-            height: 30px;
+            height: 32px;
             background: #f8fafc;
             border-width: 1px;
             border-color: #e2e8f0;
 
             HorizontalLayout {
-                padding-left: 18px;
-                padding-right: 18px;
+                padding-left: 20px;
+                padding-right: 20px;
                 alignment: space-between;
 
                 HorizontalLayout {

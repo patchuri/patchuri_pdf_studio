@@ -21,7 +21,7 @@ export component TabCompress inherits VerticalLayout {
             border-width: 1px;
             border-color: #e2e8f0;
             background: #ffffff;
-            drop-shadow-blur: 10px;
+            drop-shadow-blur: 12px;
             drop-shadow-color: #00000010;
 
             VerticalLayout {
@@ -35,18 +35,25 @@ export component TabCompress inherits VerticalLayout {
                         height: 44px;
                         border-radius: 8px;
                         background: #fee2e2;
-                        Text {
-                            text: "⤓";
-                            color: #b91c1c;
-                            font-size: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        border-width: 1px;
+                        border-color: #fecaca;
+
+                        Path {
+                            width: 20px;
+                            height: 20px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: #b91c1c;
+                            stroke-width: 2.0px;
+                            commands: "M4 14h6m0 0v6m0-6L3 21 M20 10h-6m0 0V4m0 6l7-7";
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         spacing: 2px;
-                        Text { text: "Kompres PDF Standar / Ekstrem"; font-size: 16px; font-weight: 700; color: #1e293b; }
+                        Text { text: "Kompres PDF Standar / Ekstrem"; font-size: 16px; font-weight: 700; color: #0f172a; }
                         Text { text: "Kecilkan ukuran file PDF agar mudah dikirim melalui Email atau WhatsApp."; font-size: 12.5px; color: #64748b; }
                     }
                 }
@@ -54,8 +61,10 @@ export component TabCompress inherits VerticalLayout {
                 Rectangle { height: 1px; background: #e2e8f0; }
 
                 RibbonButton {
-                    label: root.compress-file-name != "" ? "📄 " + root.compress-file-name : "📂 Pilih File PDF untuk Dikompres";
+                    label: root.compress-file-name != "" ? root.compress-file-name : "Pilih File PDF untuk Dikompres";
+                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                     min-btn-width: 200px;
+                    btn-height: 40px;
                     clicked => { root.compress-pick-file(); }
                 }
 
@@ -66,44 +75,72 @@ export component TabCompress inherits VerticalLayout {
                         spacing: 12px;
                         Rectangle {
                             horizontal-stretch: 1;
-                            height: 38px;
-                            border-radius: 6px;
+                            height: 40px;
+                            border-radius: 8px;
                             border-width: 1px;
                             border-color: root.compress-level == "standard" ? #DC2626 : #cbd5e1;
                             background: root.compress-level == "standard" ? #fef2f2 : #ffffff;
-                            TouchArea { clicked => { root.compress-level = "standard"; } }
-                            Text {
-                                text: "Kompresi Standar (Optimal)";
-                                color: root.compress-level == "standard" ? #b91c1c : #334155;
-                                font-size: 12.5px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.compress-level = "standard"; }
+                            }
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                spacing: 8px;
+                                alignment: center;
+                                Rectangle {
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
+                                    background: root.compress-level == "standard" ? #DC2626 : #94a3b8;
+                                }
+                                Text {
+                                    text: "Standar (Rekomendasi)";
+                                    color: root.compress-level == "standard" ? #b91c1c : #475569;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
                             }
                         }
 
                         Rectangle {
                             horizontal-stretch: 1;
-                            height: 38px;
-                            border-radius: 6px;
+                            height: 40px;
+                            border-radius: 8px;
                             border-width: 1px;
                             border-color: root.compress-level == "max" ? #DC2626 : #cbd5e1;
                             background: root.compress-level == "max" ? #fef2f2 : #ffffff;
-                            TouchArea { clicked => { root.compress-level = "max"; } }
-                            Text {
-                                text: "Kompresi Maksimal (Ekstrem)";
-                                color: root.compress-level == "max" ? #b91c1c : #334155;
-                                font-size: 12.5px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.compress-level = "max"; }
+                            }
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                spacing: 8px;
+                                alignment: center;
+                                Rectangle {
+                                    width: 8px;
+                                    height: 8px;
+                                    border-radius: 4px;
+                                    background: root.compress-level == "max" ? #DC2626 : #94a3b8;
+                                }
+                                Text {
+                                    text: "Ekstrem / Web";
+                                    color: root.compress-level == "max" ? #b91c1c : #475569;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
                             }
                         }
                     }
 
                     RibbonButton {
-                        label: "⤓ Mulai Kompresi PDF";
+                        label: root.is-processing ? "Memproses Kompresi..." : "Mulai Kompres PDF";
+                        icon-path: "M4 14h6m0 0v6m0-6L3 21 M20 10h-6m0 0V4m0 6l7-7";
                         primary: true;
+                        btn-height: 42px;
                         enabled: !root.is-processing;
                         clicked => { root.handle-compress(); }
                     }

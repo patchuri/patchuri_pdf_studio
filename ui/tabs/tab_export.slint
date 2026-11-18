@@ -21,7 +21,7 @@ export component TabExport inherits VerticalLayout {
             border-width: 1px;
             border-color: #e2e8f0;
             background: #ffffff;
-            drop-shadow-blur: 10px;
+            drop-shadow-blur: 12px;
             drop-shadow-color: #00000010;
 
             VerticalLayout {
@@ -35,18 +35,25 @@ export component TabExport inherits VerticalLayout {
                         height: 44px;
                         border-radius: 8px;
                         background: #fee2e2;
-                        Text {
-                            text: "⇥";
-                            color: #b91c1c;
-                            font-size: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        border-width: 1px;
+                        border-color: #fecaca;
+
+                        Path {
+                            width: 20px;
+                            height: 20px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: #b91c1c;
+                            stroke-width: 2.0px;
+                            commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M11 15l3-3-3-3 M8 12h6";
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         spacing: 2px;
-                        Text { text: "PDF ke Word & Foto"; font-size: 16px; font-weight: 700; color: #1e293b; }
+                        Text { text: "PDF ke Word & Foto"; font-size: 16px; font-weight: 700; color: #0f172a; }
                         Text { text: "Ekspor halaman PDF ke dokumen gambar beresolusi tinggi atau Word."; font-size: 12.5px; color: #64748b; }
                     }
                 }
@@ -54,8 +61,10 @@ export component TabExport inherits VerticalLayout {
                 Rectangle { height: 1px; background: #e2e8f0; }
 
                 RibbonButton {
-                    label: root.export-file-name != "" ? "📄 " + root.export-file-name : "📂 Pilih File PDF untuk Diekspor";
+                    label: root.export-file-name != "" ? root.export-file-name : "Pilih File PDF untuk Diekspor";
+                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                     min-btn-width: 200px;
+                    btn-height: 40px;
                     clicked => { root.export-pick-file(); }
                 }
 
@@ -66,12 +75,15 @@ export component TabExport inherits VerticalLayout {
                         spacing: 12px;
                         Rectangle {
                             horizontal-stretch: 1;
-                            height: 38px;
-                            border-radius: 6px;
+                            height: 40px;
+                            border-radius: 8px;
                             border-width: 1px;
                             border-color: root.export-mode == "images" ? #DC2626 : #cbd5e1;
                             background: root.export-mode == "images" ? #fef2f2 : #ffffff;
-                            TouchArea { clicked => { root.export-mode = "images"; } }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.export-mode = "images"; }
+                            }
                             Text {
                                 text: "Ekspor ke Foto HD (PNG / JPG)";
                                 color: root.export-mode == "images" ? #b91c1c : #334155;
@@ -84,12 +96,15 @@ export component TabExport inherits VerticalLayout {
 
                         Rectangle {
                             horizontal-stretch: 1;
-                            height: 38px;
-                            border-radius: 6px;
+                            height: 40px;
+                            border-radius: 8px;
                             border-width: 1px;
                             border-color: root.export-mode == "word" ? #DC2626 : #cbd5e1;
                             background: root.export-mode == "word" ? #fef2f2 : #ffffff;
-                            TouchArea { clicked => { root.export-mode = "word"; } }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.export-mode = "word"; }
+                            }
                             Text {
                                 text: "Ekspor ke Word (.docx)";
                                 color: root.export-mode == "word" ? #b91c1c : #334155;
@@ -102,8 +117,10 @@ export component TabExport inherits VerticalLayout {
                     }
 
                     RibbonButton {
-                        label: "⇥ Mulai Ekspor Dokumen";
+                        label: root.is-processing ? "Memproses Ekspor..." : "Mulai Ekspor Dokumen";
+                        icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
                         primary: true;
+                        btn-height: 42px;
                         enabled: !root.is-processing;
                         clicked => { root.handle-export(); }
                     }

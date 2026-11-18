@@ -1,6 +1,7 @@
 use crate::engine::get_pdf_page_count;
 use crate::utils::{
-    get_pdfium, pick_file_dialog, pick_folder_dialog, save_file_dialog, trigger_success_feedback,
+    get_pdfium, pick_file_dialog, pick_folder_dialog, render_pdf_page_to_slint_image,
+    save_file_dialog, trigger_success_feedback,
 };
 use crate::AppWindow;
 use pdfium_render::prelude::*;
@@ -9,6 +10,61 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
+
+pub fn parse_page_ranges(range_str: &str, max_pages: u32) -> Vec<u32> {
+    let mut pages = std::collections::BTreeSet::new();
+    for part in range_str.split(',') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        if let Some((start_s, end_s)) = part.split_once('-') {
+            if let (Ok(s), Ok(e)) = (start_s.trim().parse::<u32>(), end_s.trim().parse::<u32>()) {
+                let (start, end) = if s <= e { (s, e) } else { (e, s) };
+                for p in start..=end.min(max_pages) {
+                    if p >= 1 {
+                        pages.insert(p);
+                    }
+                }
+            }
+        } else if let Ok(p) = part.parse::<u32>() {
+            if p >= 1 && p <= max_pages {
+                pages.insert(p);
+            }
+        }
+    }
+    pages.into_iter().collect()
+}
+
+pub fn load_split_file(ui: &AppWindow, path: PathBuf, split_path: &Rc<RefCell<Option<PathBuf>>>) {
+    let total = get_pdf_page_count(&path).unwrap_or(0);
+    let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
+    let size_kb = std::fs::metadata(&path).map(|m| m.len() / 1024).unwrap_or(0);
+
+    ui.set_split_file_name(name.into());
+    ui.set_split_file_path(path.display().to_string().into());
+    ui.set_split_file_size(format!("{} KB", size_kb).into());
+    ui.set_split_total_pages(total as i32);
+    ui.set_split_preview_page(1);
+    ui.set_split_range(format!("1-{}", total).into());
+
+    if let Some(img) = render_pdf_page_to_slint_image(&path, 1) {
+        ui.set_split_preview_image(img);
+        ui.set_split_has_preview(true);
+    } else {
+        ui.set_split_has_preview(false);
+    }
+
+    *split_path.borrow_mut() = Some(path);
+    ui.set_is_success(false);
+    ui.set_status_msg(
+        format!(
+            "File dipilih untuk dipisah ({} halaman | {} KB).",
+            total, size_kb
+        )
+        .into(),
+    );
+}
 
 pub fn setup(
     ui: &AppWindow,
@@ -24,12 +80,21 @@ pub fn setup(
         ui.on_split_pick_file(move || {
             let ui = ui_weak.unwrap();
             if let Some(path) = pick_file_dialog(&ui) {
-                let total = get_pdf_page_count(&path).unwrap_or(0);
-                let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
-                ui.set_split_file_name(name.into());
-                ui.set_split_total_pages(total as i32);
-                *split_path.borrow_mut() = Some(path);
-                ui.set_status_msg(format!("File dipilih untuk dipisah ({} halaman).", total).into());
+                load_split_file(&ui, path, &split_path);
+            }
+        });
+    }
+
+    {
+        let ui_weak = ui.as_weak();
+        let split_path = Rc::clone(&split_path);
+        ui.on_split_change_page(move |page_num| {
+            let ui = ui_weak.unwrap();
+            if let Some(ref path) = *split_path.borrow() {
+                if let Some(img) = render_pdf_page_to_slint_image(path, page_num as u32) {
+                    ui.set_split_preview_image(img);
+                    ui.set_split_preview_page(page_num);
+                }
             }
         });
     }
@@ -65,11 +130,20 @@ pub fn setup(
                         }
                     }
                 } else {
+                    let target_pages = parse_page_ranges(&range, total as u32);
                     let out_file = out_dir.join(format!(
                         "Ekstrak_{}.pdf",
-                        range.replace([' ', ',', '-'], "_")
+                        range.replace([' ', ',', '-', '/'], "_")
                     ));
-                    let _ = fs::copy(&src, &out_file);
+                    if let Ok(mut doc) = lopdf::Document::load(&src) {
+                        let all_pages: Vec<u32> = doc.get_pages().keys().copied().collect();
+                        let to_delete: Vec<u32> = all_pages
+                            .into_iter()
+                            .filter(|p| !target_pages.contains(p))
+                            .collect();
+                        doc.delete_pages(&to_delete);
+                        let _ = doc.save(&out_file);
+                    }
                 }
 
                 let _ = slint::invoke_from_event_loop(move || {

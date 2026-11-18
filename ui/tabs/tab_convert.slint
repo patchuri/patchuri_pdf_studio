@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { FileItem, RibbonButton, ActionIconButton, StyledInput } from "../components/widgets.slint";
+import { FileItem, RibbonButton, SquareIconButton, ActionIconButton, StyledInput, CheckboxItem } from "../components/widgets.slint";
 
 export component TabConvert inherits VerticalLayout {
     in property <[FileItem]> convert-file-list: [];
@@ -20,16 +20,16 @@ export component TabConvert inherits VerticalLayout {
 
     width: 100%;
     height: 100%;
-    padding: 16px;
-    spacing: 12px;
+    padding: 20px;
+    spacing: 16px;
 
     // Header Antrean
     HorizontalLayout {
-        height: 22px;
+        height: 24px;
         alignment: space-between;
         Text {
             text: "File untuk Dikonversi ke PDF";
-            color: #1e293b;
+            color: #0f172a;
             font-size: 15px;
             font-weight: 700;
             vertical-alignment: center;
@@ -56,25 +56,55 @@ export component TabConvert inherits VerticalLayout {
             width: 100%;
             height: 100%;
             alignment: center;
-            spacing: 10px;
+            spacing: 8px;
 
-            HorizontalLayout {
-                alignment: center;
-                Path {
-                    width: 44px;
-                    height: 44px;
-                    viewbox-width: 24;
-                    viewbox-height: 24;
-                    stroke: #DC2626;
-                    stroke-width: 1.8px;
-                    commands: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4";
-                }
+            Path {
+                width: 42px;
+                height: 42px;
+                x: (parent.width - self.width) / 2;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: root.convert-is-dragging ? #DC2626 : #94a3b8;
+                stroke-width: 1.8px;
+                commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
             }
 
             Text {
-                text: "Format didukung:";
-                color: #334155;
+                text: root.convert-is-dragging
+                    ? "Lepaskan file atau folder dokumen di sini..."
+                    : "Tarik & Lepas (Drag & Drop) file atau folder ke jendela ini";
+                color: root.convert-is-dragging ? #DC2626 : #1e293b;
+                font-size: 15px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "Atau gunakan tombol [+] Tambah File / [Pilih Folder] di bagian bawah.";
+                color: #64748b;
                 font-size: 13px;
+                horizontal-alignment: center;
+            }
+
+            Rectangle {
+                height: 6px;
+            }
+
+            Rectangle {
+                width: 160px;
+                height: 1px;
+                background: #e2e8f0;
+                x: (parent.width - self.width) / 2;
+            }
+
+            Rectangle {
+                height: 4px;
+            }
+
+            Text {
+                text: "Format Dokumen & Gambar Didukung:";
+                color: #475569;
+                font-size: 12.5px;
                 font-weight: 600;
                 horizontal-alignment: center;
             }
@@ -94,20 +124,54 @@ export component TabConvert inherits VerticalLayout {
             }
         }
 
+        // Overlay Visual saat Drag & Drop di atas List yang sudah berisi file
+        if root.convert-is-dragging && root.convert-file-list.length > 0: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: #ffffffea;
+            border-width: 2px;
+            border-color: #DC2626;
+            border-radius: 10px;
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+
+                Path {
+                    width: 38px;
+                    height: 38px;
+                    x: (parent.width - self.width) / 2;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: #DC2626;
+                    stroke-width: 2px;
+                    commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
+                }
+
+                Text {
+                    text: "Lepaskan file atau folder untuk menambah ke antrean konversi...";
+                    color: #DC2626;
+                    font-size: 15px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+
         if root.convert-file-list.length > 0: ListView {
             width: 100%;
             height: 100%;
 
             for item[idx] in root.convert-file-list: Rectangle {
                 width: parent.width;
-                height: 44px;
+                height: 46px;
                 background: transparent;
 
                 Rectangle {
                     x: 10px;
                     y: 3px;
                     width: parent.width - 20px;
-                    height: 38px;
+                    height: 40px;
                     border-radius: 8px;
                     background: root.convert-selected-idx == idx ? #fef2f2 : (conv-row-touch.has-hover ? #f8fafc : #ffffff);
                     border-width: 1px;
@@ -118,8 +182,8 @@ export component TabConvert inherits VerticalLayout {
                     }
 
                     HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
+                        padding-left: 14px;
+                        padding-right: 14px;
                         spacing: 12px;
                         alignment: space-between;
 
@@ -130,7 +194,7 @@ export component TabConvert inherits VerticalLayout {
                             Rectangle {
                                 width: 24px;
                                 height: 24px;
-                                border-radius: 4px;
+                                border-radius: 6px;
                                 background: #fee2e2;
                                 y: (parent.height - self.height) / 2;
 
@@ -146,7 +210,7 @@ export component TabConvert inherits VerticalLayout {
 
                             Text {
                                 text: item.name;
-                                color: #1e293b;
+                                color: #0f172a;
                                 font-size: 13px;
                                 font-weight: 600;
                                 vertical-alignment: center;
@@ -158,10 +222,10 @@ export component TabConvert inherits VerticalLayout {
                         Text {
                             text: item.path;
                             color: #94a3b8;
-                            font-size: 11px;
+                            font-size: 11.5px;
                             vertical-alignment: center;
                             overflow: elide;
-                            max-width: 320px;
+                            max-width: 360px;
                         }
                     }
                 }
@@ -169,44 +233,32 @@ export component TabConvert inherits VerticalLayout {
         }
     }
 
-    // Toolbar Aksi di Bawah Area File
+    // Toolbar Aksi di Bawah Area File (Proporsional & Merah Studio)
     HorizontalLayout {
-        height: 36px;
+        height: 38px;
         alignment: space-between;
 
-        // Tombol Kiri
+        // Tombol Kiri: [+] Merah & [Pilih Folder]
         HorizontalLayout {
-            spacing: 8px;
+            spacing: 12px;
 
-            Rectangle {
-                width: 36px;
-                height: 36px;
-                border-radius: 8px;
-                background: conv-add-touch.has-hover ? #b91c1c : #DC2626;
-
-                conv-add-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.convert-add-files(); }
-                }
-
-                Text {
-                    text: "+";
-                    color: #ffffff;
-                    font-size: 20px;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
+            SquareIconButton {
+                label: "+";
+                primary: true;
+                btn-size: 38px;
+                clicked => { root.convert-add-files(); }
             }
 
             RibbonButton {
-                label: "📁 Pilih Folder";
-                min-btn-width: 120px;
+                label: "Pilih Folder";
+                icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                min-btn-width: 125px;
+                btn-height: 38px;
                 clicked => { root.convert-add-folder(); }
             }
         }
 
-        // Tombol Kanan
+        // Tombol Kanan: [↑], [↓], [🗑], [Bersihkan]
         HorizontalLayout {
             spacing: 8px;
 
@@ -230,106 +282,44 @@ export component TabConvert inherits VerticalLayout {
             }
 
             RibbonButton {
-                label: "🗑 Bersihkan";
+                label: "Bersihkan";
+                icon-path: "M4 6h16M4 12h16M4 18h16";
                 min-btn-width: 105px;
+                btn-height: 38px;
                 enabled: root.convert-file-list.length > 0;
                 clicked => { root.convert-clear-files(); }
             }
         }
     }
 
-    // Kotak Pilihan & Pengaturan (Sesuai Referensi Pengguna)
+    // Kotak Pilihan & Pengaturan (Lapang, Rapi, Jarak Proporsional)
     Rectangle {
-        border-radius: 10px;
+        border-radius: 12px;
         border-width: 1px;
         border-color: #e2e8f0;
         background: #ffffff;
-        height: 130px;
+        height: 160px;
 
         VerticalLayout {
-            padding: 14px;
-            spacing: 10px;
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 18px;
+            padding-bottom: 18px;
+            spacing: 14px;
+            alignment: center;
 
             // Checkbox 1: Langsung gabungkan SEMUA file
-            HorizontalLayout {
-                spacing: 10px;
-                height: 24px;
-
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.convert-merge-all = !root.convert-merge-all; }
-                }
-
-                Rectangle {
-                    width: 18px;
-                    height: 18px;
-                    border-radius: 4px;
-                    border-width: 1.5px;
-                    border-color: root.convert-merge-all ? #DC2626 : #94a3b8;
-                    background: root.convert-merge-all ? #DC2626 : #ffffff;
-                    y: (parent.height - self.height) / 2;
-
-                    if root.convert-merge-all: Path {
-                        width: 12px;
-                        height: 12px;
-                        x: 3px;
-                        y: 3px;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        stroke: #ffffff;
-                        stroke-width: 3px;
-                        commands: "M20 6L9 17l-5-5";
-                    }
-                }
-
-                Text {
-                    text: "⚡  Langsung gabungkan SEMUA file menjadi 1 file PDF gabungan";
-                    color: #1e293b;
-                    font-size: 13px;
-                    font-weight: 500;
-                    vertical-alignment: center;
-                }
+            CheckboxItem {
+                checked <=> root.convert-merge-all;
+                icon-type: "lightning";
+                text: "Langsung gabungkan SEMUA file menjadi 1 file PDF gabungan";
             }
 
             // Checkbox 2: Kompres file PDF hasil konversi otomatis
-            HorizontalLayout {
-                spacing: 10px;
-                height: 24px;
-
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.convert-auto-compress = !root.convert-auto-compress; }
-                }
-
-                Rectangle {
-                    width: 18px;
-                    height: 18px;
-                    border-radius: 4px;
-                    border-width: 1.5px;
-                    border-color: root.convert-auto-compress ? #DC2626 : #94a3b8;
-                    background: root.convert-auto-compress ? #DC2626 : #ffffff;
-                    y: (parent.height - self.height) / 2;
-
-                    if root.convert-auto-compress: Path {
-                        width: 12px;
-                        height: 12px;
-                        x: 3px;
-                        y: 3px;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        stroke: #ffffff;
-                        stroke-width: 3px;
-                        commands: "M20 6L9 17l-5-5";
-                    }
-                }
-
-                Text {
-                    text: "🗜  Kompres file PDF hasil konversi otomatis";
-                    color: #1e293b;
-                    font-size: 13px;
-                    font-weight: 500;
-                    vertical-alignment: center;
-                }
+            CheckboxItem {
+                checked <=> root.convert-auto-compress;
+                icon-type: "compress";
+                text: "Kompres file PDF hasil konversi otomatis";
             }
 
             // Input: Awalan Nama File Hasil (Opsional)
@@ -340,13 +330,18 @@ export component TabConvert inherits VerticalLayout {
         }
     }
 
-    // Tombol Eksekusi Utama: Mulai Konversi ke PDF
+    // Tombol Eksekusi Utama: Mulai Konversi ke PDF (Solid Red Elegan)
     Rectangle {
-        height: 42px;
+        height: 46px;
         border-radius: 8px;
+        border-width: 1px;
+        border-color: !root.is-processing && root.convert-file-list.length > 0 ? transparent : #e2e8f0;
         background: !root.is-processing && root.convert-file-list.length > 0
-            ? (conv-run-touch.has-hover ? #b91c1c : #DC2626)
-            : (root.is-processing ? #f87171 : #fca5a5);
+            ? (conv-run-touch.has-hover ? #B91C1C : #DC2626)
+            : (root.is-processing ? #DC262680 : #f1f5f9);
+        drop-shadow-blur: !root.is-processing && root.convert-file-list.length > 0 ? 5px : 0px;
+        drop-shadow-color: #DC262635;
+        drop-shadow-offset-y: 1px;
 
         conv-run-touch := TouchArea {
             enabled: !root.is-processing && root.convert-file-list.length > 0;
@@ -360,20 +355,30 @@ export component TabConvert inherits VerticalLayout {
             spacing: 8px;
             alignment: center;
 
-            Text {
-                text: "⇆";
-                color: #ffffff;
-                font-size: 16px;
-                font-weight: 700;
-                vertical-alignment: center;
+            VerticalLayout {
+                alignment: center;
+                width: 16px;
+                Path {
+                    width: 16px;
+                    height: 16px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: !root.is-processing && root.convert-file-list.length > 0 ? #ffffff : #94a3b8;
+                    stroke-width: 2.2px;
+                    commands: "M8 4L3 9l5 5 M3 9h18 M16 20l5-5-5-5 M21 15H3";
+                }
             }
 
-            Text {
-                text: root.is-processing ? "Memproses Konversi..." : "Mulai Konversi ke PDF";
-                color: #ffffff;
-                font-size: 14px;
-                font-weight: 700;
-                vertical-alignment: center;
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: root.is-processing ? "Memproses Konversi..." : "Mulai Konversi ke PDF";
+                    color: !root.is-processing && root.convert-file-list.length > 0 ? #ffffff : #94a3b8;
+                    font-size: 14.5px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
             }
         }
     }

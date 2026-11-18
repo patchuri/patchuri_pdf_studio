@@ -10,15 +10,15 @@ export component StyledInput inherits Rectangle {
     in property <InputType> input-type: InputType.text;
     in property <bool> enabled: true;
 
-    height: 36px;
-    border-radius: 6px;
+    height: 40px;
+    border-radius: 8px;
     border-width: 1px;
     border-color: input.has-focus ? #DC2626 : #cbd5e1;
     background: input.has-focus ? #ffffff : #f8fafc;
 
     if root.text == "" && !input.has-focus: Text {
-        x: 12px;
-        width: parent.width - 24px;
+        x: 14px;
+        width: parent.width - 28px;
         height: 100%;
         text: root.placeholder;
         color: #94a3b8;
@@ -27,8 +27,8 @@ export component StyledInput inherits Rectangle {
     }
 
     input := TextInput {
-        x: 10px;
-        width: parent.width - 20px;
+        x: 14px;
+        width: parent.width - 28px;
         height: 100%;
         text <=> root.text;
         color: #0f172a;
@@ -39,27 +39,176 @@ export component StyledInput inherits Rectangle {
     }
 }
 
+export component CheckboxItem inherits Rectangle {
+    in-out property <bool> checked: false;
+    in property <string> text: "";
+    in property <string> icon-type: ""; // "lightning", "compress", or ""
+
+    height: 28px;
+    background: transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => { root.checked = !root.checked; }
+    }
+
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+
+        // Checkbox Square Box (Merah saat Aktif)
+        VerticalLayout {
+            alignment: center;
+            width: 18px;
+
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 4px;
+                border-width: 1.5px;
+                border-color: root.checked ? #DC2626 : (touch.has-hover ? #475569 : #94a3b8);
+                background: root.checked ? #DC2626 : (touch.has-hover ? #f8fafc : #ffffff);
+
+                if root.checked: Path {
+                    width: 12px;
+                    height: 12px;
+                    x: 3px;
+                    y: 3px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: #ffffff;
+                    stroke-width: 3px;
+                    commands: "M20 6L9 17l-5-5";
+                }
+            }
+        }
+
+        if root.icon-type == "lightning": VerticalLayout {
+            alignment: center;
+            width: 16px;
+            Path {
+                width: 16px;
+                height: 16px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                fill: #f59e0b;
+                stroke: #f59e0b;
+                stroke-width: 1px;
+                commands: "M13 2L3 14h9l-1 8 10-12h-9l1-8z";
+            }
+        }
+
+        if root.icon-type == "compress": VerticalLayout {
+            alignment: center;
+            width: 16px;
+            Path {
+                width: 16px;
+                height: 16px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: #dc2626;
+                stroke-width: 2.2px;
+                commands: "M4 14h6v6 M20 10h-6V4 M14 10l7-7 M3 21l7-7";
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                color: touch.has-hover ? #0f172a : #1e293b;
+                font-size: 13px;
+                font-weight: 500;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component RadioItem inherits Rectangle {
+    in property <bool> selected: false;
+    in property <string> text: "";
+    callback clicked();
+
+    height: 32px;
+    background: transparent;
+
+    touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+
+        // Lingkaran Luar Radio
+        VerticalLayout {
+            alignment: center;
+            width: 20px;
+
+            Rectangle {
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                border-width: 2px;
+                border-color: root.selected ? #DC2626 : (touch.has-hover ? #475569 : #94a3b8);
+                background: root.selected ? #ffffff : (touch.has-hover ? #f8fafc : #ffffff);
+
+                // Titik Tengah Merah Solid
+                if root.selected: Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    background: #DC2626;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                color: root.selected ? #0f172a : (touch.has-hover ? #1e293b : #334155);
+                font-size: 13.5px;
+                font-weight: root.selected ? 600 : 500;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
 export component RibbonButton inherits Rectangle {
     in property <string> label;
+    in property <string> icon-path: "";
     in property <bool> primary: false;
     in property <bool> is-danger: false;
     in property <bool> enabled: true;
-    in property <length> min-btn-width: 85px;
+    in property <length> min-btn-width: 95px;
+    in property <length> btn-height: 38px;
     callback clicked();
 
     min-width: root.min-btn-width;
-    height: 36px;
-    border-radius: 7px;
+    height: root.btn-height;
+    border-radius: 8px;
     border-width: root.primary ? 0px : 1px;
-    border-color: root.is-danger && touch.has-hover ? #fca5a5 : (touch.has-hover ? #94a3b8 : #cbd5e1);
+    border-color: !root.enabled
+        ? #e2e8f0
+        : (root.is-danger && touch.has-hover ? #fca5a5 : (touch.has-hover ? #94a3b8 : #cbd5e1));
     background: !root.enabled
         ? (root.primary ? #fca5a5 : #f8fafc)
         : (root.primary
             ? (touch.has-hover ? #B91C1C : #DC2626)
             : (root.is-danger && touch.has-hover ? #fef2f2 : (touch.has-hover ? #f8fafc : #ffffff)));
-    opacity: root.enabled ? 1.0 : 0.45;
-    drop-shadow-blur: root.primary ? 5px : (touch.has-hover ? 3px : 0px);
-    drop-shadow-color: root.primary ? #DC262640 : #00000010;
+    opacity: root.enabled ? 1.0 : 0.6;
+    drop-shadow-blur: root.primary && root.enabled ? 4px : (touch.has-hover ? 2px : 0px);
+    drop-shadow-color: root.primary ? #dc262635 : #00000010;
     drop-shadow-offset-y: 1px;
 
     touch := TouchArea {
@@ -69,35 +218,72 @@ export component RibbonButton inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 8px;
         alignment: center;
 
-        Text {
-            text: root.label;
-            color: root.primary
-                ? #ffffff
-                : (root.is-danger ? (touch.has-hover ? #dc2626 : #b91c1c) : (touch.has-hover ? #0f172a : #334155));
-            font-size: 13px;
-            font-weight: 600;
-            vertical-alignment: center;
-            horizontal-alignment: center;
+        if root.icon-path != "": VerticalLayout {
+            alignment: center;
+            width: 15px;
+            Path {
+                width: 15px;
+                height: 15px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: !root.enabled
+                    ? #94a3b8
+                    : (root.primary
+                        ? #ffffff
+                        : (root.is-danger ? (touch.has-hover ? #dc2626 : #b91c1c) : (touch.has-hover ? #0f172a : #475569)));
+                stroke-width: 2.0px;
+                commands: root.icon-path;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.label;
+                color: !root.enabled
+                    ? #94a3b8
+                    : (root.primary
+                        ? #ffffff
+                        : (root.is-danger ? (touch.has-hover ? #dc2626 : #b91c1c) : (touch.has-hover ? #0f172a : #334155)));
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+            }
         }
     }
 }
 
-export component ToolSegmentButton inherits Rectangle {
-    in property <string> label;
+export component SquareIconButton inherits Rectangle {
+    in property <string> icon-path: "";
+    in property <string> label: "";
+    in property <bool> primary: false;
+    in property <bool> is-danger: false;
     in property <bool> enabled: true;
+    in property <length> btn-size: 38px;
     callback clicked();
 
-    width: 32px;
-    height: 30px;
-    border-radius: 6px;
-    background: !root.enabled ? transparent : (touch.has-hover ? #ffffff : transparent);
-    opacity: root.enabled ? 1.0 : 0.35;
-    drop-shadow-blur: touch.has-hover ? 4px : 0px;
-    drop-shadow-color: #00000018;
+    width: root.btn-size;
+    height: root.btn-size;
+    border-radius: 8px;
+    border-width: root.primary ? 0px : 1px;
+    border-color: !root.enabled
+        ? #e2e8f0
+        : (root.is-danger && touch.has-hover ? #fca5a5 : (touch.has-hover ? #94a3b8 : #cbd5e1));
+    background: !root.enabled
+        ? (root.primary ? #fca5a5 : #f8fafc)
+        : (root.primary
+            ? (touch.has-hover ? #B91C1C : #DC2626)
+            : (root.is-danger && touch.has-hover ? #fee2e2 : (touch.has-hover ? #f1f5f9 : #ffffff)));
+    opacity: root.enabled ? 1.0 : 0.5;
+    drop-shadow-blur: root.primary && root.enabled ? 4px : 0px;
+    drop-shadow-color: #dc262635;
+    drop-shadow-offset-y: 1px;
 
     touch := TouchArea {
         enabled: root.enabled;
@@ -105,10 +291,26 @@ export component ToolSegmentButton inherits Rectangle {
         clicked => { root.clicked(); }
     }
 
-    Text {
+    if root.icon-path != "": Path {
+        width: 16px;
+        height: 16px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: !root.enabled
+            ? #94a3b8
+            : (root.primary
+                ? #ffffff
+                : (root.is-danger && touch.has-hover ? #b91c1c : (touch.has-hover ? #0f172a : #334155)));
+        stroke-width: 2.2px;
+        commands: root.icon-path;
+    }
+
+    if root.label != "": Text {
         text: root.label;
-        color: touch.has-hover ? #0f172a : #334155;
-        font-size: 14.5px;
+        color: !root.enabled ? #94a3b8 : (root.primary ? #ffffff : #334155);
+        font-size: 18px;
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -121,8 +323,8 @@ export component ActionIconButton inherits Rectangle {
     in property <bool> is-danger: false;
     callback clicked();
 
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border-radius: 8px;
     border-width: 1px;
     border-color: !root.enabled ? #e2e8f0 : (touch.has-hover && root.is-danger ? #fecaca : #cbd5e1);
@@ -142,55 +344,106 @@ export component ActionIconButton inherits Rectangle {
         y: (parent.height - self.height) / 2;
         viewbox-width: 24;
         viewbox-height: 24;
-        stroke: touch.has-hover && root.is-danger ? #b91c1c : #334155;
-        stroke-width: 2px;
+        stroke: touch.has-hover && root.is-danger ? #b91c1c : (touch.has-hover ? #0f172a : #334155);
+        stroke-width: 2.0px;
         commands: root.icon-path;
+    }
+}
+
+export component ToolSegmentButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: 34px;
+    height: 32px;
+    border-radius: 6px;
+    background: !root.enabled ? transparent : (touch.has-hover ? #ffffff : transparent);
+    opacity: root.enabled ? 1.0 : 0.35;
+    drop-shadow-blur: touch.has-hover ? 4px : 0px;
+    drop-shadow-color: #00000018;
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    Text {
+        text: root.label;
+        color: touch.has-hover ? #0f172a : #334155;
+        font-size: 14px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
     }
 }
 
 export component NavTabButton inherits Rectangle {
     in property <string> label;
-    in property <string> icon-text: "";
+    in property <string> icon-path: "";
     in property <bool> is-active: false;
     callback clicked();
 
-    height: 42px;
-    background: touch.has-hover && !root.is-active ? #f8fafc : transparent;
-    border-radius: 4px;
+    height: 100%;
+    background: transparent;
 
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
 
+    // Subtle soft hover highlight (hanya saat hover pada tab non-aktif)
+    Rectangle {
+        x: 2px;
+        y: 6px;
+        width: parent.width - 4px;
+        height: parent.height - 12px;
+        border-radius: 6px;
+        background: touch.has-hover && !root.is-active ? #f1f5f9 : transparent;
+    }
+
     HorizontalLayout {
         padding-left: 14px;
         padding-right: 14px;
-        spacing: 7px;
+        spacing: 8px;
         alignment: center;
 
-        if root.icon-text != "": Text {
-            text: root.icon-text;
-            color: root.is-active ? #DC2626 : #64748b;
-            font-size: 13.5px;
-            vertical-alignment: center;
+        // Ikon dibungkus VerticalLayout dengan alignment: center agar berada PERSIS di tengah vertikal sejajar teks
+        if root.icon-path != "": VerticalLayout {
+            alignment: center;
+            width: 16px;
+
+            Path {
+                width: 16px;
+                height: 16px;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: root.is-active ? #DC2626 : (touch.has-hover ? #0f172a : #64748b);
+                stroke-width: root.is-active ? 2.2px : 1.8px;
+                commands: root.icon-path;
+            }
         }
 
-        Text {
-            text: root.label;
-            color: root.is-active ? #DC2626 : (touch.has-hover ? #0f172a : #475569);
-            font-size: 13px;
-            font-weight: root.is-active ? 700 : 600;
-            vertical-alignment: center;
+        VerticalLayout {
+            alignment: center;
+
+            Text {
+                text: root.label;
+                color: root.is-active ? #DC2626 : (touch.has-hover ? #0f172a : #475569);
+                font-size: 13.5px;
+                font-weight: root.is-active ? 700 : 600;
+                vertical-alignment: center;
+            }
         }
     }
 
-    // Indicator Line Underline Merah untuk tab aktif
+    // Indicator Line Underline Merah untuk tab aktif (Menempel di garis pembatas bawah)
     Rectangle {
         y: parent.height - 3px;
         height: 3px;
-        width: 100%;
+        width: parent.width;
         background: root.is-active ? #DC2626 : transparent;
-        border-radius: 2px;
+        border-radius: 1.5px;
     }
 }

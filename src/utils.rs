@@ -25,23 +25,85 @@ pub fn get_pdfium() -> Option<Pdfium> {
 
 pub fn apply_native_window_icon(ui: &AppWindow) {
     let icon_bytes = include_bytes!("../assets/pdf.ico");
-    let Ok(img) = image::load_from_memory(icon_bytes) else {
-        return;
-    };
+    if let Ok(img) = image::load_from_memory(icon_bytes) {
+        let resized = img
+            .resize_exact(32, 32, image::imageops::FilterType::Lanczos3)
+            .into_rgba8();
+        let (width, height) = resized.dimensions();
+        let rgba_raw = resized.into_raw();
 
-    let resized = img
-        .resize_exact(32, 32, image::imageops::FilterType::Lanczos3)
-        .into_rgba8();
-    let (width, height) = resized.dimensions();
-    let rgba_raw = resized.into_raw();
+        let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba_raw, width, height);
+        ui.set_app_icon(Image::from_rgba8(buffer));
 
-    let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba_raw, width, height);
-    ui.set_app_icon(Image::from_rgba8(buffer));
+        if let Ok(winit_icon) = WinitIcon::from_rgba(rgba_raw, width, height) {
+            let _ = ui.window().with_winit_window(|winit_win| {
+                winit_win.set_window_icon(Some(winit_icon));
+            });
+        }
+    }
 
-    if let Ok(winit_icon) = WinitIcon::from_rgba(rgba_raw, width, height) {
-        let _ = ui.window().with_winit_window(|winit_win| {
-            winit_win.set_window_icon(Some(winit_icon));
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "dwmapi")]
+        extern "system" {
+            fn DwmSetWindowAttribute(
+                hwnd: isize,
+                dwAttribute: u32,
+                pvAttribute: *const std::ffi::c_void,
+                cbAttribute: u32,
+            ) -> i32;
+        }
+        extern "system" {
+            fn FindWindowW(lpClassName: *const u16, lpWindowName: *const u16) -> isize;
+        }
+
+        const DWMWA_BORDER_COLOR: u32 = 34;
+        const DWMWA_CAPTION_COLOR: u32 = 35;
+        const DWMWA_TEXT_COLOR: u32 = 36;
+
+        let mut found_hwnd: isize = 0;
+
+        let _ = ui.window().with_winit_window(|win| {
+            use i_slint_backend_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(handle) = win.window_handle() {
+                if let RawWindowHandle::Win32(h) = handle.as_raw() {
+                    found_hwnd = h.hwnd.get() as isize;
+                }
+            }
         });
+
+        if found_hwnd == 0 {
+            let title: Vec<u16> = "RSHGW PDF Studio\0".encode_utf16().collect();
+            found_hwnd = unsafe { FindWindowW(std::ptr::null(), title.as_ptr()) };
+        }
+
+        if found_hwnd != 0 {
+            unsafe {
+                // COLORREF format is 0x00BBGGRR -> Red #DC2626 is 0x002626DC
+                let caption_color: u32 = 0x002626DC;
+                let text_color: u32 = 0x00FFFFFF; // White title text
+                let border_color: u32 = 0x002626DC;
+
+                let _ = DwmSetWindowAttribute(
+                    found_hwnd,
+                    DWMWA_CAPTION_COLOR,
+                    &caption_color as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+                let _ = DwmSetWindowAttribute(
+                    found_hwnd,
+                    DWMWA_TEXT_COLOR,
+                    &text_color as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+                let _ = DwmSetWindowAttribute(
+                    found_hwnd,
+                    DWMWA_BORDER_COLOR,
+                    &border_color as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+        }
     }
 }
 
@@ -213,6 +275,36 @@ pub fn is_convert_supported(p: &Path) -> bool {
         ext.to_lowercase().as_str(),
         "pdf" | "jpg" | "jpeg" | "png" | "webp" | "bmp" | "docx" | "doc" | "pptx" | "ppt" | "xlsx" | "xls"
     )
+}
+
+pub fn collect_convert_files_recursive(dir: &Path, out: &mut Vec<PathBuf>) {
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                if is_convert_supported(&p) {
+                    out.push(p);
+                }
+            } else if p.is_dir() {
+                collect_convert_files_recursive(&p, out);
+            }
+        }
+    }
+}
+
+pub fn collect_pdf_files_recursive(dir: &Path, out: &mut Vec<PathBuf>) {
+    if let Ok(entries) = std::fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let p = entry.path();
+            if p.is_file() {
+                if p.extension().map(|e| e.eq_ignore_ascii_case("pdf")).unwrap_or(false) {
+                    out.push(p);
+                }
+            } else if p.is_dir() {
+                collect_pdf_files_recursive(&p, out);
+            }
+        }
+    }
 }
 
 pub fn get_window_state(ui: &AppWindow) -> (bool, bool) {

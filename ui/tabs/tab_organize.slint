@@ -21,7 +21,7 @@ export component TabOrganize inherits VerticalLayout {
             border-width: 1px;
             border-color: #e2e8f0;
             background: #ffffff;
-            drop-shadow-blur: 10px;
+            drop-shadow-blur: 12px;
             drop-shadow-color: #00000010;
 
             VerticalLayout {
@@ -35,18 +35,25 @@ export component TabOrganize inherits VerticalLayout {
                         height: 44px;
                         border-radius: 8px;
                         background: #fee2e2;
-                        Text {
-                            text: "📑";
-                            color: #b91c1c;
-                            font-size: 20px;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        border-width: 1px;
+                        border-color: #fecaca;
+
+                        Path {
+                            width: 20px;
+                            height: 20px;
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: #b91c1c;
+                            stroke-width: 2.0px;
+                            commands: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
                         }
                     }
                     VerticalLayout {
                         alignment: center;
                         spacing: 2px;
-                        Text { text: "Organize & Tata Ulang PDF"; font-size: 16px; font-weight: 700; color: #1e293b; }
+                        Text { text: "Organize & Tata Ulang PDF"; font-size: 16px; font-weight: 700; color: #0f172a; }
                         Text { text: "Putar halaman, balikkan urutan, atau susun kembali dokumen."; font-size: 12.5px; color: #64748b; }
                     }
                 }
@@ -54,8 +61,10 @@ export component TabOrganize inherits VerticalLayout {
                 Rectangle { height: 1px; background: #e2e8f0; }
 
                 RibbonButton {
-                    label: root.organize-file-name != "" ? "📄 " + root.organize-file-name : "📂 Buka PDF untuk Diorganisir";
+                    label: root.organize-file-name != "" ? root.organize-file-name : "Buka PDF untuk Diorganisir";
+                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                     min-btn-width: 200px;
+                    btn-height: 40px;
                     clicked => { root.organize-pick-file(); }
                 }
 
@@ -69,8 +78,10 @@ export component TabOrganize inherits VerticalLayout {
                     }
 
                     RibbonButton {
-                        label: "📑 Simpan Urutan Dokumen";
+                        label: root.is-processing ? "Memproses..." : "Simpan Urutan Dokumen";
+                        icon-path: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
                         primary: true;
+                        btn-height: 42px;
                         enabled: !root.is-processing;
                         clicked => { root.handle-organize(); }
                     }
