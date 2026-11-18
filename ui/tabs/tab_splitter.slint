@@ -1,0 +1,128 @@
+import { RibbonButton, StyledInput } from "../components/widgets.slint";
+
+export component TabSplitter inherits VerticalLayout {
+    in property <string> split-file-name: "";
+    in property <int> split-total-pages: 0;
+    in-out property <string> split-mode: "all"; // "all" atau "range"
+    in-out property <string> split-range: "1-5";
+    in property <bool> is-processing: false;
+
+    callback split-pick-file();
+    callback handle-split();
+
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    alignment: center;
+
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 580px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            background: #ffffff;
+            drop-shadow-blur: 10px;
+            drop-shadow-color: #00000010;
+
+            VerticalLayout {
+                padding: 28px;
+                spacing: 18px;
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        border-radius: 8px;
+                        background: #fee2e2;
+                        Text {
+                            text: "✂";
+                            color: #b91c1c;
+                            font-size: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: "Pisah / Split Dokumen PDF"; font-size: 16px; font-weight: 700; color: #1e293b; }
+                        Text { text: "Ekstrak setiap halaman atau pilih rentang halaman tertentu."; font-size: 12.5px; color: #64748b; }
+                    }
+                }
+
+                Rectangle { height: 1px; background: #e2e8f0; }
+
+                RibbonButton {
+                    label: root.split-file-name != "" ? "📄 " + root.split-file-name : "📂 Pilih File PDF untuk Dipisah";
+                    min-btn-width: 200px;
+                    clicked => { root.split-pick-file(); }
+                }
+
+                if root.split-file-name != "": VerticalLayout {
+                    spacing: 12px;
+
+                    Text {
+                        text: "Total: " + root.split-total-pages + " halaman terdeteksi";
+                        color: #b91c1c;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 38px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: root.split-mode == "all" ? #DC2626 : #cbd5e1;
+                            background: root.split-mode == "all" ? #fef2f2 : #ffffff;
+                            TouchArea { clicked => { root.split-mode = "all"; } }
+                            Text {
+                                text: "Pisah Semua Halaman (1 per file)";
+                                color: root.split-mode == "all" ? #b91c1c : #334155;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 38px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: root.split-mode == "range" ? #DC2626 : #cbd5e1;
+                            background: root.split-mode == "range" ? #fef2f2 : #ffffff;
+                            TouchArea { clicked => { root.split-mode = "range"; } }
+                            Text {
+                                text: "Ekstrak Rentang Khusus";
+                                color: root.split-mode == "range" ? #b91c1c : #334155;
+                                font-size: 12.5px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    if root.split-mode == "range": StyledInput {
+                        placeholder: "Contoh: 1-5, 8, 11-15";
+                        text <=> root.split-range;
+                    }
+
+                    RibbonButton {
+                        label: "✂ Mulai Pisahkan PDF";
+                        primary: true;
+                        enabled: !root.is-processing;
+                        clicked => { root.handle-split(); }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,380 @@
+import { ListView } from "std-widgets.slint";
+import { FileItem, RibbonButton, ActionIconButton, StyledInput } from "../components/widgets.slint";
+
+export component TabConvert inherits VerticalLayout {
+    in property <[FileItem]> convert-file-list: [];
+    in-out property <int> convert-selected-idx: -1;
+    in property <bool> convert-is-dragging: false;
+    in-out property <bool> convert-merge-all: true;
+    in-out property <bool> convert-auto-compress: false;
+    in-out property <string> convert-prefix-name: "";
+    in property <bool> is-processing: false;
+
+    callback convert-add-files();
+    callback convert-add-folder();
+    callback convert-move-up();
+    callback convert-move-down();
+    callback convert-remove-selected();
+    callback convert-clear-files();
+    callback handle-convert();
+
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    spacing: 12px;
+
+    // Header Antrean
+    HorizontalLayout {
+        height: 22px;
+        alignment: space-between;
+        Text {
+            text: "File untuk Dikonversi ke PDF";
+            color: #1e293b;
+            font-size: 15px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.convert-file-list.length + " file dipilih";
+            color: #64748b;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+
+    // Area Utama Drop & List File
+    Rectangle {
+        vertical-stretch: 1;
+        min-height: 180px;
+        background: root.convert-is-dragging ? #fef2f2 : #ffffff;
+        border-width: root.convert-is-dragging ? 2px : 1px;
+        border-color: root.convert-is-dragging ? #DC2626 : #cbd5e1;
+        border-radius: 10px;
+        clip: true;
+
+        if root.convert-file-list.length == 0: VerticalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            spacing: 10px;
+
+            HorizontalLayout {
+                alignment: center;
+                Path {
+                    width: 44px;
+                    height: 44px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: #DC2626;
+                    stroke-width: 1.8px;
+                    commands: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4";
+                }
+            }
+
+            Text {
+                text: "Format didukung:";
+                color: #334155;
+                font-size: 13px;
+                font-weight: 600;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "• PDF (.pdf)   • Gambar (JPG, PNG, WEBP, BMP)";
+                color: #64748b;
+                font-size: 12px;
+                horizontal-alignment: center;
+            }
+
+            Text {
+                text: "• Word (.docx, .doc)   • PowerPoint (.pptx, .ppt)   • Excel (.xlsx, .xls)";
+                color: #64748b;
+                font-size: 12px;
+                horizontal-alignment: center;
+            }
+        }
+
+        if root.convert-file-list.length > 0: ListView {
+            width: 100%;
+            height: 100%;
+
+            for item[idx] in root.convert-file-list: Rectangle {
+                width: parent.width;
+                height: 44px;
+                background: transparent;
+
+                Rectangle {
+                    x: 10px;
+                    y: 3px;
+                    width: parent.width - 20px;
+                    height: 38px;
+                    border-radius: 8px;
+                    background: root.convert-selected-idx == idx ? #fef2f2 : (conv-row-touch.has-hover ? #f8fafc : #ffffff);
+                    border-width: 1px;
+                    border-color: root.convert-selected-idx == idx ? #DC2626 : #e2e8f0;
+
+                    conv-row-touch := TouchArea {
+                        clicked => { root.convert-selected-idx = idx; }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        alignment: space-between;
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            horizontal-stretch: 1;
+
+                            Rectangle {
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 4px;
+                                background: #fee2e2;
+                                y: (parent.height - self.height) / 2;
+
+                                Text {
+                                    text: "" + item.index;
+                                    color: #b91c1c;
+                                    font-size: 11px;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            Text {
+                                text: item.name;
+                                color: #1e293b;
+                                font-size: 13px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                        }
+
+                        Text {
+                            text: item.path;
+                            color: #94a3b8;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            max-width: 320px;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Toolbar Aksi di Bawah Area File
+    HorizontalLayout {
+        height: 36px;
+        alignment: space-between;
+
+        // Tombol Kiri
+        HorizontalLayout {
+            spacing: 8px;
+
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 8px;
+                background: conv-add-touch.has-hover ? #b91c1c : #DC2626;
+
+                conv-add-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.convert-add-files(); }
+                }
+
+                Text {
+                    text: "+";
+                    color: #ffffff;
+                    font-size: 20px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            RibbonButton {
+                label: "📁 Pilih Folder";
+                min-btn-width: 120px;
+                clicked => { root.convert-add-folder(); }
+            }
+        }
+
+        // Tombol Kanan
+        HorizontalLayout {
+            spacing: 8px;
+
+            ActionIconButton {
+                icon-path: "M12 19V5M5 12l7-7 7 7";
+                enabled: root.convert-selected-idx > 0;
+                clicked => { root.convert-move-up(); }
+            }
+
+            ActionIconButton {
+                icon-path: "M12 5v14M19 12l-7 7-7-7";
+                enabled: root.convert-selected-idx >= 0 && root.convert-selected-idx < root.convert-file-list.length - 1;
+                clicked => { root.convert-move-down(); }
+            }
+
+            ActionIconButton {
+                icon-path: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6";
+                is-danger: true;
+                enabled: root.convert-selected-idx >= 0;
+                clicked => { root.convert-remove-selected(); }
+            }
+
+            RibbonButton {
+                label: "🗑 Bersihkan";
+                min-btn-width: 105px;
+                enabled: root.convert-file-list.length > 0;
+                clicked => { root.convert-clear-files(); }
+            }
+        }
+    }
+
+    // Kotak Pilihan & Pengaturan (Sesuai Referensi Pengguna)
+    Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: #e2e8f0;
+        background: #ffffff;
+        height: 130px;
+
+        VerticalLayout {
+            padding: 14px;
+            spacing: 10px;
+
+            // Checkbox 1: Langsung gabungkan SEMUA file
+            HorizontalLayout {
+                spacing: 10px;
+                height: 24px;
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.convert-merge-all = !root.convert-merge-all; }
+                }
+
+                Rectangle {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 4px;
+                    border-width: 1.5px;
+                    border-color: root.convert-merge-all ? #DC2626 : #94a3b8;
+                    background: root.convert-merge-all ? #DC2626 : #ffffff;
+                    y: (parent.height - self.height) / 2;
+
+                    if root.convert-merge-all: Path {
+                        width: 12px;
+                        height: 12px;
+                        x: 3px;
+                        y: 3px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        stroke: #ffffff;
+                        stroke-width: 3px;
+                        commands: "M20 6L9 17l-5-5";
+                    }
+                }
+
+                Text {
+                    text: "⚡  Langsung gabungkan SEMUA file menjadi 1 file PDF gabungan";
+                    color: #1e293b;
+                    font-size: 13px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Checkbox 2: Kompres file PDF hasil konversi otomatis
+            HorizontalLayout {
+                spacing: 10px;
+                height: 24px;
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.convert-auto-compress = !root.convert-auto-compress; }
+                }
+
+                Rectangle {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 4px;
+                    border-width: 1.5px;
+                    border-color: root.convert-auto-compress ? #DC2626 : #94a3b8;
+                    background: root.convert-auto-compress ? #DC2626 : #ffffff;
+                    y: (parent.height - self.height) / 2;
+
+                    if root.convert-auto-compress: Path {
+                        width: 12px;
+                        height: 12px;
+                        x: 3px;
+                        y: 3px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        stroke: #ffffff;
+                        stroke-width: 3px;
+                        commands: "M20 6L9 17l-5-5";
+                    }
+                }
+
+                Text {
+                    text: "🗜  Kompres file PDF hasil konversi otomatis";
+                    color: #1e293b;
+                    font-size: 13px;
+                    font-weight: 500;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Input: Awalan Nama File Hasil (Opsional)
+            StyledInput {
+                placeholder: "Awalan Nama File Hasil (Opsional)";
+                text <=> root.convert-prefix-name;
+            }
+        }
+    }
+
+    // Tombol Eksekusi Utama: Mulai Konversi ke PDF
+    Rectangle {
+        height: 42px;
+        border-radius: 8px;
+        background: !root.is-processing && root.convert-file-list.length > 0
+            ? (conv-run-touch.has-hover ? #b91c1c : #DC2626)
+            : (root.is-processing ? #f87171 : #fca5a5);
+
+        conv-run-touch := TouchArea {
+            enabled: !root.is-processing && root.convert-file-list.length > 0;
+            mouse-cursor: self.enabled ? pointer : default;
+            clicked => { root.handle-convert(); }
+        }
+
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 8px;
+            alignment: center;
+
+            Text {
+                text: "⇆";
+                color: #ffffff;
+                font-size: 16px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: root.is-processing ? "Memproses Konversi..." : "Mulai Konversi ke PDF";
+                color: #ffffff;
+                font-size: 14px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

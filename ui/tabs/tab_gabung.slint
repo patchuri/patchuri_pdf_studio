@@ -1,0 +1,277 @@
+import { ListView } from "std-widgets.slint";
+import { FileItem, RibbonButton, ActionIconButton } from "../components/widgets.slint";
+
+export component TabGabung inherits VerticalLayout {
+    in property <[FileItem]> file-list: [];
+    in-out property <int> selected-idx: -1;
+    in-out property <bool> auto-compress: false;
+    in property <bool> is-dragging: false;
+    in property <bool> is-processing: false;
+
+    callback add-files();
+    callback add-folder();
+    callback move-up();
+    callback move-down();
+    callback remove-selected();
+    callback clear-files();
+    callback handle-merge();
+
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    spacing: 12px;
+
+    HorizontalLayout {
+        height: 22px;
+        alignment: space-between;
+        Text {
+            text: "Daftar Antrean Dokumen PDF";
+            color: #1e293b;
+            font-size: 15px;
+            font-weight: 700;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.file-list.length + " file dipilih";
+            color: #64748b;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+
+    // Area Utama Antrean + Drag & Drop
+    Rectangle {
+        vertical-stretch: 1;
+        min-height: 160px;
+        background: root.is-dragging ? #fef2f2 : #ffffff;
+        border-width: root.is-dragging ? 2px : 1px;
+        border-color: root.is-dragging ? #DC2626 : #cbd5e1;
+        border-radius: 10px;
+        clip: true;
+
+        if root.file-list.length == 0: VerticalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            spacing: 8px;
+
+            Path {
+                width: 36px;
+                height: 36px;
+                x: (parent.width - self.width) / 2;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: root.is-dragging ? #DC2626 : #94a3b8;
+                stroke-width: 1.8px;
+                commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
+            }
+
+            Text {
+                text: root.is-dragging
+                    ? "Lepaskan file atau folder PDF di sini..."
+                    : "Tarik & Lepas (Drag & Drop) file atau folder PDF ke jendela ini";
+                color: root.is-dragging ? #DC2626 : #334155;
+                font-size: 14.5px;
+                font-weight: 700;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Atau gunakan tombol + Tambah File / Pilih Folder di bagian bawah.";
+                color: #64748b;
+                font-size: 13px;
+                horizontal-alignment: center;
+            }
+        }
+
+        if root.file-list.length > 0: ListView {
+            width: 100%;
+            height: 100%;
+
+            for item[idx] in root.file-list: Rectangle {
+                width: parent.width;
+                height: 46px;
+                background: transparent;
+
+                Rectangle {
+                    x: 10px;
+                    y: 4px;
+                    width: parent.width - 20px;
+                    height: 38px;
+                    border-radius: 8px;
+                    background: root.selected-idx == idx ? #fef2f2 : (row-touch.has-hover ? #f8fafc : #ffffff);
+                    border-width: 1px;
+                    border-color: root.selected-idx == idx ? #DC2626 : #e2e8f0;
+
+                    row-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.selected-idx = idx; }
+                    }
+
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 24px;
+                                height: 22px;
+                                border-radius: 6px;
+                                background: #fee2e2;
+                                Text {
+                                    text: (idx + 1);
+                                    color: #b91c1c;
+                                    font-weight: 700;
+                                    font-size: 11px;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: item.name;
+                            color: #1e293b;
+                            font-weight: 600;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 2;
+                            overflow: elide;
+                        }
+
+                        Text {
+                            text: item.path;
+                            color: #64748b;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                            horizontal-stretch: 3;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Panel Kontrol Bawah
+    VerticalLayout {
+        spacing: 12px;
+
+        HorizontalLayout {
+            alignment: space-between;
+            height: 38px;
+
+            HorizontalLayout {
+                spacing: 10px;
+                RibbonButton {
+                    label: "+ Tambah File";
+                    primary: true;
+                    min-btn-width: 135px;
+                    clicked => { root.add-files(); }
+                }
+                RibbonButton {
+                    label: "📁 Pilih Folder";
+                    min-btn-width: 115px;
+                    clicked => { root.add-folder(); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+
+                ActionIconButton {
+                    icon-path: "M12 19V5M5 12l7-7 7 7";
+                    enabled: root.selected-idx > 0;
+                    clicked => { root.move-up(); }
+                }
+
+                ActionIconButton {
+                    icon-path: "M12 5v14M19 12l-7 7-7-7";
+                    enabled: root.selected-idx >= 0 && root.selected-idx < root.file-list.length - 1;
+                    clicked => { root.move-down(); }
+                }
+
+                ActionIconButton {
+                    icon-path: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6";
+                    is-danger: true;
+                    enabled: root.selected-idx >= 0;
+                    clicked => { root.remove-selected(); }
+                }
+
+                RibbonButton {
+                    label: "🗑 Bersihkan";
+                    min-btn-width: 95px;
+                    enabled: root.file-list.length > 0;
+                    clicked => { root.clear-files(); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            height: 44px;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 44px;
+                background: compress-touch.has-hover ? #f8fafc : #ffffff;
+                border-width: 1px;
+                border-color: root.auto-compress ? #DC2626 : #e2e8f0;
+                border-radius: 10px;
+
+                compress-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.auto-compress = !root.auto-compress; }
+                }
+
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 10px;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 4px;
+                            border-width: 1.5px;
+                            border-color: root.auto-compress ? #DC2626 : #94a3b8;
+                            background: root.auto-compress ? #DC2626 : #ffffff;
+
+                            if root.auto-compress: Path {
+                                width: 12px;
+                                height: 12px;
+                                x: 3px;
+                                y: 3px;
+                                viewbox-width: 24;
+                                viewbox-height: 24;
+                                stroke: #ffffff;
+                                stroke-width: 3px;
+                                commands: "M20 6L9 17l-5-5";
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "🗜  Kompres file PDF otomatis setelah digabungkan";
+                        color: #1e293b;
+                        font-size: 13px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+
+            RibbonButton {
+                label: root.is-processing ? "Memproses..." : "Simpan & Gabungkan";
+                primary: true;
+                min-btn-width: 195px;
+                enabled: root.file-list.length > 0 && !root.is-processing;
+                clicked => { root.handle-merge(); }
+            }
+        }
+    }
+}

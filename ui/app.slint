@@ -1,0 +1,386 @@
+import { FileItem, NavTabButton } from "components/widgets.slint";
+import { TabReadEdit } from "tabs/tab_read_edit.slint";
+import { TabGabung } from "tabs/tab_gabung.slint";
+import { TabConvert } from "tabs/tab_convert.slint";
+import { TabSplitter } from "tabs/tab_splitter.slint";
+import { TabExport } from "tabs/tab_export.slint";
+import { TabOrganize } from "tabs/tab_organize.slint";
+import { TabCompress } from "tabs/tab_compress.slint";
+
+export { FileItem }
+
+export component AppWindow inherits Window {
+    in-out property <image> app-icon;
+
+    title: "RSHGW PDF Studio";
+    icon: root.app-icon;
+    preferred-width: 1200px;
+    preferred-height: 780px;
+    min-width: 950px;
+    min-height: 620px;
+    background: #ffffff;
+    default-font-family: "Segoe UI";
+
+    // State Tab & Status Global
+    in-out property <string> active-tab: "read_edit";
+    in-out property <string> status-msg: "Siap digunakan.";
+    in-out property <bool> is-success: false;
+    in-out property <bool> is-processing: false;
+
+    // State Tab Read & Edit
+    in-out property <bool> has-edit-file: false;
+    in-out property <image> preview-image;
+    in-out property <[image]> page-thumbnails: [];
+    in-out property <int> total-pages: 0;
+    in-out property <int> preview-page: 1;
+    in-out property <int> zoom-percent: 100;
+    in-out property <string> target-page-str: "1";
+    in-out property <string> watermark-text: "DOKUMEN RAHASIA";
+    in-out property <string> watermark-x: "50";
+    in-out property <string> watermark-y: "50";
+
+    // State Tab Gabung PDF
+    in-out property <[FileItem]> file-list: [];
+    in-out property <int> selected-idx: -1;
+    in-out property <bool> auto-compress: false;
+    in-out property <bool> is-dragging: false;
+
+    // State Tab Konversi ke PDF
+    in-out property <[FileItem]> convert-file-list: [];
+    in-out property <int> convert-selected-idx: -1;
+    in-out property <bool> convert-is-dragging: false;
+    in-out property <bool> convert-merge-all: true;
+    in-out property <bool> convert-auto-compress: false;
+    in-out property <string> convert-prefix-name: "";
+
+    // State Tab Pisah / Split
+    in-out property <string> split-file-name: "";
+    in-out property <int> split-total-pages: 0;
+    in-out property <string> split-mode: "all";
+    in-out property <string> split-range: "1-5";
+
+    // State Tab PDF ke Word & Foto
+    in-out property <string> export-file-name: "";
+    in-out property <string> export-mode: "images";
+
+    // State Tab Organize PDF
+    in-out property <string> organize-file-name: "";
+    in-out property <int> organize-total-pages: 0;
+
+    // State Tab Kompres PDF
+    in-out property <string> compress-file-name: "";
+    in-out property <string> compress-level: "standard";
+
+    // Callbacks Read & Edit
+    callback open-edit-pdf();
+    callback change-preview-page(int);
+    callback zoom-in();
+    callback zoom-out();
+    callback canvas-clicked(float, float);
+    callback apply-rotate(int);
+    callback apply-delete-page();
+    callback apply-watermark();
+    callback save-edited-pdf();
+
+    // Callbacks Gabung PDF
+    callback add-files();
+    callback add-folder();
+    callback move-up();
+    callback move-down();
+    callback remove-selected();
+    callback clear-files();
+    callback handle-merge();
+
+    // Callbacks Konversi ke PDF
+    callback convert-add-files();
+    callback convert-add-folder();
+    callback convert-move-up();
+    callback convert-move-down();
+    callback convert-remove-selected();
+    callback convert-clear-files();
+    callback handle-convert();
+
+    // Callbacks Tab Lain
+    callback split-pick-file();
+    callback handle-split();
+    callback export-pick-file();
+    callback handle-export();
+    callback organize-pick-file();
+    callback handle-organize();
+    callback compress-pick-file();
+    callback handle-compress();
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 0px;
+        spacing: 0px;
+
+        // 1. Top Crimson Signature Header (Merah PDF Studio Elegan)
+        Rectangle {
+            height: 48px;
+            background: #DC2626;
+
+            HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                alignment: space-between;
+
+                // Kiri: Brand Logo & Title
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: center;
+
+                    // Logo Box (Ukuran presisi tidak akan gepeng / terdistorsi)
+                    Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 6px;
+                        background: #ffffff;
+
+                        Text {
+                            text: "PDF";
+                            color: #DC2626;
+                            font-size: 11px;
+                            font-weight: 900;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 1px;
+
+                        Text {
+                            text: "RSHGW PDF Studio";
+                            color: #ffffff;
+                            font-size: 15px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: "Native Rust GPU-Accelerated PDF Utility Suite";
+                            color: #fecaca;
+                            font-size: 10.5px;
+                            font-weight: 400;
+                        }
+                    }
+                }
+
+                // Kanan: Versi Info
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: "v0.2.0 Slint";
+                        color: #fecaca;
+                        font-size: 11px;
+                        font-weight: 500;
+                    }
+                }
+            }
+        }
+
+        // 2. Tab Navigation Bar (Latar Putih Bersih dengan Garis Bawah Merah)
+        Rectangle {
+            height: 42px;
+            background: #ffffff;
+            border-width: 1px;
+            border-color: #e2e8f0;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 4px;
+                alignment: start;
+
+                NavTabButton {
+                    label: "Read & Edit";
+                    icon-text: "📝";
+                    is-active: root.active-tab == "read_edit";
+                    clicked => { root.active-tab = "read_edit"; }
+                }
+                NavTabButton {
+                    label: "Gabung PDF";
+                    icon-text: "⎘";
+                    is-active: root.active-tab == "gabung";
+                    clicked => { root.active-tab = "gabung"; }
+                }
+                NavTabButton {
+                    label: "Konversi ke PDF";
+                    icon-text: "⇆";
+                    is-active: root.active-tab == "convert";
+                    clicked => { root.active-tab = "convert"; }
+                }
+                NavTabButton {
+                    label: "Pisah / Split";
+                    icon-text: "✂";
+                    is-active: root.active-tab == "splitter";
+                    clicked => { root.active-tab = "splitter"; }
+                }
+                NavTabButton {
+                    label: "PDF ke Word & Foto";
+                    icon-text: "⇥";
+                    is-active: root.active-tab == "pdf_to_office";
+                    clicked => { root.active-tab = "pdf_to_office"; }
+                }
+                NavTabButton {
+                    label: "Organize PDF";
+                    icon-text: "📑";
+                    is-active: root.active-tab == "organize";
+                    clicked => { root.active-tab = "organize"; }
+                }
+                NavTabButton {
+                    label: "Kompres PDF";
+                    icon-text: "⤓";
+                    is-active: root.active-tab == "kompresor";
+                    clicked => { root.active-tab = "kompresor"; }
+                }
+            }
+        }
+
+        // 3. Kontainer Tab Bertumpuk (Modular Sub-Views)
+        Rectangle {
+            vertical-stretch: 1;
+            min-width: 0px;
+            min-height: 0px;
+
+            TabReadEdit {
+                visible: root.active-tab == "read_edit";
+                has-edit-file: root.has-edit-file;
+                preview-image: root.preview-image;
+                page-thumbnails: root.page-thumbnails;
+                total-pages: root.total-pages;
+                preview-page: root.preview-page;
+                zoom-percent: root.zoom-percent;
+                target-page-str <=> root.target-page-str;
+                watermark-text <=> root.watermark-text;
+                watermark-x <=> root.watermark-x;
+                watermark-y <=> root.watermark-y;
+                is-processing: root.is-processing;
+                open-edit-pdf => { root.open-edit-pdf(); }
+                change-preview-page(p) => { root.change-preview-page(p); }
+                zoom-in => { root.zoom-in(); }
+                zoom-out => { root.zoom-out(); }
+                canvas-clicked(x, y) => { root.canvas-clicked(x, y); }
+                apply-rotate(deg) => { root.apply-rotate(deg); }
+                apply-delete-page => { root.apply-delete-page(); }
+                apply-watermark => { root.apply-watermark(); }
+                save-edited-pdf => { root.save-edited-pdf(); }
+            }
+
+            TabGabung {
+                visible: root.active-tab == "gabung";
+                file-list: root.file-list;
+                selected-idx <=> root.selected-idx;
+                auto-compress <=> root.auto-compress;
+                is-dragging: root.is-dragging;
+                is-processing: root.is-processing;
+                add-files => { root.add-files(); }
+                add-folder => { root.add-folder(); }
+                move-up => { root.move-up(); }
+                move-down => { root.move-down(); }
+                remove-selected => { root.remove-selected(); }
+                clear-files => { root.clear-files(); }
+                handle-merge => { root.handle-merge(); }
+            }
+
+            TabConvert {
+                visible: root.active-tab == "convert";
+                convert-file-list: root.convert-file-list;
+                convert-selected-idx <=> root.convert-selected-idx;
+                convert-is-dragging: root.convert-is-dragging;
+                convert-merge-all <=> root.convert-merge-all;
+                convert-auto-compress <=> root.convert-auto-compress;
+                convert-prefix-name <=> root.convert-prefix-name;
+                is-processing: root.is-processing;
+                convert-add-files => { root.convert-add-files(); }
+                convert-add-folder => { root.convert-add-folder(); }
+                convert-move-up => { root.convert-move-up(); }
+                convert-move-down => { root.convert-move-down(); }
+                convert-remove-selected => { root.convert-remove-selected(); }
+                convert-clear-files => { root.convert-clear-files(); }
+                handle-convert => { root.handle-convert(); }
+            }
+
+            TabSplitter {
+                visible: root.active-tab == "splitter";
+                split-file-name: root.split-file-name;
+                split-total-pages: root.split-total-pages;
+                split-mode <=> root.split-mode;
+                split-range <=> root.split-range;
+                is-processing: root.is-processing;
+                split-pick-file => { root.split-pick-file(); }
+                handle-split => { root.handle-split(); }
+            }
+
+            TabExport {
+                visible: root.active-tab == "pdf_to_office";
+                export-file-name: root.export-file-name;
+                export-mode <=> root.export-mode;
+                is-processing: root.is-processing;
+                export-pick-file => { root.export-pick-file(); }
+                handle-export => { root.handle-export(); }
+            }
+
+            TabOrganize {
+                visible: root.active-tab == "organize";
+                organize-file-name: root.organize-file-name;
+                organize-total-pages: root.organize-total-pages;
+                is-processing: root.is-processing;
+                organize-pick-file => { root.organize-pick-file(); }
+                handle-organize => { root.handle-organize(); }
+            }
+
+            TabCompress {
+                visible: root.active-tab == "kompresor";
+                compress-file-name: root.compress-file-name;
+                compress-level <=> root.compress-level;
+                is-processing: root.is-processing;
+                compress-pick-file => { root.compress-pick-file(); }
+                handle-compress => { root.handle-compress(); }
+            }
+        }
+
+        // 4. Footer Status Bar
+        Rectangle {
+            height: 30px;
+            background: #f8fafc;
+            border-width: 1px;
+            border-color: #e2e8f0;
+
+            HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.is-success ? #16a34a : (root.is-processing ? #eab308 : #DC2626);
+                        }
+                    }
+                    Text {
+                        text: root.is-success ? root.status-msg : "Status: " + root.status-msg;
+                        color: root.is-success ? #15803d : #475569;
+                        font-weight: root.is-success ? 600 : 400;
+                        font-size: 12px;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    text: "© 2026 • by IT RS Hermina Grand Wisata";
+                    color: #64748b;
+                    font-size: 11.5px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

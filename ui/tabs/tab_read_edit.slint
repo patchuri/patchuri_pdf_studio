@@ -1,0 +1,522 @@
+import { ListView } from "std-widgets.slint";
+import { RibbonButton, ToolSegmentButton, StyledInput } from "../components/widgets.slint";
+
+export component TabReadEdit inherits VerticalLayout {
+    in property <bool> has-edit-file: false;
+    in property <image> preview-image;
+    in property <[image]> page-thumbnails: [];
+    in property <int> total-pages: 0;
+    in property <int> preview-page: 1;
+    in property <int> zoom-percent: 100;
+    in-out property <string> target-page-str: "1";
+    in-out property <string> watermark-text: "DOKUMEN RAHASIA";
+    in-out property <string> watermark-x: "50";
+    in-out property <string> watermark-y: "50";
+    in property <bool> is-processing: false;
+
+    callback open-edit-pdf();
+    callback change-preview-page(int);
+    callback zoom-in();
+    callback zoom-out();
+    callback canvas-clicked(float, float);
+    callback apply-rotate(int);
+    callback apply-delete-page();
+    callback apply-watermark();
+    callback save-edited-pdf();
+
+    width: 100%;
+    height: 100%;
+    spacing: 0px;
+
+    // Top Ribbon Toolbar (Segmented Controls & Action Groups)
+    Rectangle {
+        height: 60px;
+        background: #ffffff;
+        border-width: 1px;
+        border-color: #e2e8f0;
+
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 11px;
+            padding-bottom: 11px;
+            spacing: 18px;
+            alignment: start;
+
+            // 1. Berkas Utama
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: center;
+
+                RibbonButton {
+                    label: "Buka PDF";
+                    primary: true;
+                    min-btn-width: 105px;
+                    clicked => { root.open-edit-pdf(); }
+                }
+                RibbonButton {
+                    label: "Simpan";
+                    min-btn-width: 90px;
+                    enabled: root.has-edit-file && !root.is-processing;
+                    clicked => { root.save-edited-pdf(); }
+                }
+            }
+
+            // Divider 1
+            VerticalLayout {
+                alignment: center;
+                Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
+            }
+
+            // 2. Navigasi Halaman (Segmented Pill)
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 38px;
+                    background: #f1f5f9;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: #cbd5e1;
+
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 4px;
+                        alignment: center;
+
+                        ToolSegmentButton {
+                            label: "<";
+                            enabled: root.has-edit-file && root.preview-page > 1 && !root.is-processing;
+                            clicked => { root.change-preview-page(root.preview-page - 1); }
+                        }
+                        Text {
+                            text: root.has-edit-file ? (root.preview-page + " / " + root.total-pages) : "0 / 0";
+                            color: #1e293b;
+                            font-size: 13px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            width: 78px;
+                            horizontal-alignment: center;
+                        }
+                        ToolSegmentButton {
+                            label: ">";
+                            enabled: root.has-edit-file && root.preview-page < root.total-pages && !root.is-processing;
+                            clicked => { root.change-preview-page(root.preview-page + 1); }
+                        }
+                    }
+                }
+            }
+
+            // Divider 2
+            VerticalLayout {
+                alignment: center;
+                Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
+            }
+
+            // 3. Kontrol Zoom (Segmented Pill)
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 38px;
+                    background: #f1f5f9;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: #cbd5e1;
+
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-right: 6px;
+                        spacing: 4px;
+                        alignment: center;
+
+                        ToolSegmentButton {
+                            label: "−";
+                            enabled: root.has-edit-file && root.zoom-percent > 50;
+                            clicked => { root.zoom-out(); }
+                        }
+                        Text {
+                            text: root.zoom-percent + "%";
+                            color: #1e293b;
+                            font-size: 13px;
+                            font-weight: 600;
+                            vertical-alignment: center;
+                            width: 58px;
+                            horizontal-alignment: center;
+                        }
+                        ToolSegmentButton {
+                            label: "+";
+                            enabled: root.has-edit-file && root.zoom-percent < 200;
+                            clicked => { root.zoom-in(); }
+                        }
+                    }
+                }
+            }
+
+            // Divider 3
+            VerticalLayout {
+                alignment: center;
+                Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
+            }
+
+            // 4. Alat Manipulasi Halaman
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: center;
+
+                RibbonButton {
+                    label: "Putar -90°";
+                    min-btn-width: 104px;
+                    enabled: root.has-edit-file && !root.is-processing;
+                    clicked => { root.apply-rotate(-90); }
+                }
+                RibbonButton {
+                    label: "Putar +90°";
+                    min-btn-width: 104px;
+                    enabled: root.has-edit-file && !root.is-processing;
+                    clicked => { root.apply-rotate(90); }
+                }
+                RibbonButton {
+                    label: "Hapus Halaman";
+                    min-btn-width: 124px;
+                    is-danger: true;
+                    enabled: root.has-edit-file && root.total-pages > 1 && !root.is-processing;
+                    clicked => { root.apply-delete-page(); }
+                }
+            }
+        }
+    }
+
+    // Area Kerja 3 Kolom
+    HorizontalLayout {
+        vertical-stretch: 1;
+        spacing: 0px;
+
+        // KOLOM KIRI: SIDEBAR THUMBNAIL HALAMAN
+        Rectangle {
+            width: root.has-edit-file ? 175px : 0px;
+            visible: root.has-edit-file;
+            background: #f8fafc;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            clip: true;
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                spacing: 0px;
+
+                Rectangle {
+                    height: 38px;
+                    background: #f1f5f9;
+                    border-width: 1px;
+                    border-color: #e2e8f0;
+
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        alignment: space-between;
+                        Text {
+                            text: "Halaman (" + root.total-pages + ")";
+                            color: #334155;
+                            font-size: 12.5px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                ListView {
+                    vertical-stretch: 1;
+
+                    for thumb[idx] in root.page-thumbnails: Rectangle {
+                        width: parent.width;
+                        height: 156px;
+                        background: transparent;
+
+                        Rectangle {
+                            x: 12px;
+                            y: 8px;
+                            width: parent.width - 24px;
+                            height: 140px;
+                            border-radius: 8px;
+                            background: root.preview-page == (idx + 1) ? #fef2f2 : #ffffff;
+                            border-width: root.preview-page == (idx + 1) ? 2px : 1px;
+                            border-color: root.preview-page == (idx + 1) ? #DC2626 : #cbd5e1;
+                            drop-shadow-blur: root.preview-page == (idx + 1) ? 6px : 2px;
+                            drop-shadow-color: root.preview-page == (idx + 1) ? #DC26262b : #0000000d;
+
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.change-preview-page(idx + 1); }
+                            }
+
+                            VerticalLayout {
+                                padding: 6px;
+                                spacing: 4px;
+                                Image {
+                                    source: thumb;
+                                    image-fit: contain;
+                                    vertical-stretch: 1;
+                                }
+                                Rectangle {
+                                    height: 20px;
+                                    border-radius: 4px;
+                                    background: root.preview-page == (idx + 1) ? #fee2e2 : #f1f5f9;
+                                    Text {
+                                        text: "Hal " + (idx + 1);
+                                        color: root.preview-page == (idx + 1) ? #b91c1c : #475569;
+                                        font-size: 11px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // KOLOM TENGAH: KANVAS DOKUMEN PDF (Neutral Clean Canvas)
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            min-height: 0px;
+            background: #e9edf2;
+            clip: true;
+
+            if !root.has-edit-file: VerticalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                padding: 24px;
+                spacing: 14px;
+
+                HorizontalLayout {
+                    alignment: center;
+                    Path {
+                        width: 52px;
+                        height: 52px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        stroke: #94a3b8;
+                        stroke-width: 1.6px;
+                        commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M16 13H8 M16 17H8 M10 9H8";
+                    }
+                }
+
+                Text {
+                    text: "Belum Ada Dokumen PDF Dibuka";
+                    color: #1e293b;
+                    font-size: 16px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "Klik tombol Buka PDF di toolbar atas untuk membaca dokumen, memutar halaman, atau menyisipkan stempel teks.";
+                    color: #64748b;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+
+            if root.has-edit-file: Flickable {
+                width: 100%;
+                height: 100%;
+                content-width: max(self.width, page-sheet.width + 64px);
+                content-height: max(self.height, page-sheet.height + 64px);
+
+                page-sheet := Rectangle {
+                    // Responsif: ukuran kertas otomatis menyesuaikan viewport canvas & zoom
+                    property <length> base-sheet-height: max(400px, parent.height - 64px);
+                    property <length> base-sheet-width: self.base-sheet-height * 595 / 842;
+
+                    width: max(280px, self.base-sheet-width * root.zoom-percent / 100);
+                    height: self.width * 842 / 595;
+                    x: max(32px, (parent.content-width - self.width) / 2);
+                    y: max(32px, (parent.content-height - self.height) / 2);
+                    background: #ffffff;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-color: #00000028;
+                    drop-shadow-offset-y: 4px;
+
+                    Image {
+                        width: 100%;
+                        height: 100%;
+                        source: root.preview-image;
+                        image-fit: contain;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: crosshair;
+                        clicked => {
+                            root.canvas-clicked(self.mouse-x / parent.width, self.mouse-y / parent.height);
+                        }
+                    }
+                }
+            }
+        }
+
+        // KOLOM KANAN: PANEL PROPERTI EDIT & ANOTASI
+        Rectangle {
+            width: root.has-edit-file ? 295px : 0px;
+            visible: root.has-edit-file;
+            background: #ffffff;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            clip: true;
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                spacing: 0px;
+
+                Rectangle {
+                    height: 38px;
+                    background: #f1f5f9;
+                    border-width: 1px;
+                    border-color: #e2e8f0;
+
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        alignment: space-between;
+                        Text {
+                            text: "Properti & Anotasi";
+                            color: #1e293b;
+                            font-size: 13px;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            background: #fee2e2;
+                            border-radius: 4px;
+                            height: 20px;
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                Text {
+                                    text: "PDF Tools";
+                                    color: #b91c1c;
+                                    font-size: 10.5px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: 470px;
+
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 14px;
+                        alignment: start;
+
+                        // Kotak Tips Interaktif
+                        Rectangle {
+                            background: #fef2f2;
+                            border-radius: 8px;
+                            border-width: 1px;
+                            border-color: #fca5a5;
+                            HorizontalLayout {
+                                padding: 10px;
+                                spacing: 8px;
+                                alignment: start;
+                                Text { text: "💡"; font-size: 12px; }
+                                Text {
+                                    text: "Klik pada kertas PDF untuk memilih koordinat posisi teks stempel secara otomatis.";
+                                    color: #991b1b;
+                                    font-size: 11.5px;
+                                    wrap: word-wrap;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+                        }
+
+                        // Input Target Halaman
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Target Halaman (0 = Semua Hal)";
+                                color: #334155;
+                                font-size: 12px;
+                                font-weight: 600;
+                            }
+                            StyledInput {
+                                text <=> root.target-page-str;
+                                placeholder: "1";
+                                input-type: number;
+                            }
+                        }
+
+                        // Input Teks Stempel
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Teks Stempel Merah";
+                                color: #334155;
+                                font-size: 12px;
+                                font-weight: 600;
+                            }
+                            StyledInput {
+                                text <=> root.watermark-text;
+                                placeholder: "Masukkan teks...";
+                            }
+                        }
+
+                        // Input Koordinat X & Y
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Koordinat Posisi Teks (Pt)";
+                                color: #334155;
+                                font-size: 12px;
+                                font-weight: 600;
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    horizontal-stretch: 1;
+                                    Text { text: "X:"; color: #64748b; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                                    StyledInput { text <=> root.watermark-x; placeholder: "50"; input-type: number; horizontal-stretch: 1; }
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    horizontal-stretch: 1;
+                                    Text { text: "Y:"; color: #64748b; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                                    StyledInput { text <=> root.watermark-y; placeholder: "50"; input-type: number; horizontal-stretch: 1; }
+                                }
+                            }
+                        }
+
+                        // Tombol Aksi Sisipkan
+                        RibbonButton {
+                            label: "✍ Sisipkan Teks ke PDF";
+                            primary: true;
+                            enabled: !root.is-processing;
+                            clicked => { root.apply-watermark(); }
+                        }
+
+                        Rectangle { height: 1px; background: #e2e8f0; }
+
+                        // Tombol Simpan Dokumen
+                        RibbonButton {
+                            label: "💾 Simpan Hasil Edit";
+                            primary: false;
+                            enabled: !root.is-processing;
+                            clicked => { root.save-edited-pdf(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

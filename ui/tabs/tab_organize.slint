@@ -1,0 +1,81 @@
+import { RibbonButton } from "../components/widgets.slint";
+
+export component TabOrganize inherits VerticalLayout {
+    in property <string> organize-file-name: "";
+    in property <int> organize-total-pages: 0;
+    in property <bool> is-processing: false;
+
+    callback organize-pick-file();
+    callback handle-organize();
+
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    alignment: center;
+
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 580px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            background: #ffffff;
+            drop-shadow-blur: 10px;
+            drop-shadow-color: #00000010;
+
+            VerticalLayout {
+                padding: 28px;
+                spacing: 18px;
+
+                HorizontalLayout {
+                    spacing: 12px;
+                    Rectangle {
+                        width: 44px;
+                        height: 44px;
+                        border-radius: 8px;
+                        background: #fee2e2;
+                        Text {
+                            text: "📑";
+                            color: #b91c1c;
+                            font-size: 20px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 2px;
+                        Text { text: "Organize & Tata Ulang PDF"; font-size: 16px; font-weight: 700; color: #1e293b; }
+                        Text { text: "Putar halaman, balikkan urutan, atau susun kembali dokumen."; font-size: 12.5px; color: #64748b; }
+                    }
+                }
+
+                Rectangle { height: 1px; background: #e2e8f0; }
+
+                RibbonButton {
+                    label: root.organize-file-name != "" ? "📄 " + root.organize-file-name : "📂 Buka PDF untuk Diorganisir";
+                    min-btn-width: 200px;
+                    clicked => { root.organize-pick-file(); }
+                }
+
+                if root.organize-file-name != "": VerticalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: "Dokumen siap: " + root.organize-total-pages + " halaman dimuat";
+                        color: #b91c1c;
+                        font-size: 12.5px;
+                        font-weight: 600;
+                    }
+
+                    RibbonButton {
+                        label: "📑 Simpan Urutan Dokumen";
+                        primary: true;
+                        enabled: !root.is-processing;
+                        clicked => { root.handle-organize(); }
+                    }
+                }
+            }
+        }
+    }
+}
