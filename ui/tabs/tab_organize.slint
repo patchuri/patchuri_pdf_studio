@@ -1,89 +1,666 @@
-import { RibbonButton } from "../components/widgets.slint";
+import {
+    RibbonButton,
+    ChevronNavButton,
+    ToolSegmentButton,
+    Theme,
+    I18n,
+} from "../components/widgets.slint";
 
 export component TabOrganize inherits VerticalLayout {
     in property <string> organize-file-name: "";
+    in property <string> organize-file-path: "";
+    in property <string> organize-file-size: "";
     in property <int> organize-total-pages: 0;
+    in-out property <int> organize-preview-page: 1;
+    in property <image> organize-preview-image;
+    in property <bool> organize-has-preview: false;
+    in property <bool> organize-is-dragging: false;
+    in property <string> organize-page-info: "";
+    in property <bool> organize-is-modified: false;
     in property <bool> is-processing: false;
 
     callback organize-pick-file();
+    callback organize-change-page(int);
+    callback organize-move-backward();
+    callback organize-move-forward();
+    callback organize-move-first();
+    callback organize-move-last();
+    callback organize-rotate-current(int);
+    callback organize-delete-current();
+    callback organize-rotate-all(int);
+    callback organize-reverse-all();
+    callback organize-reset();
     callback handle-organize();
 
     width: 100%;
     height: 100%;
-    padding: 24px;
-    alignment: center;
+    padding: 20px;
+    spacing: 0px;
 
     HorizontalLayout {
-        alignment: center;
+        width: 100%;
+        height: 100%;
+        spacing: 20px;
+
+        // ================= KARTU KIRI: SUMBER & PRATINJAU =================
         Rectangle {
-            width: 580px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            background: #ffffff;
-            drop-shadow-blur: 12px;
-            drop-shadow-color: #00000010;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #00000008;
 
             VerticalLayout {
-                padding: 28px;
-                spacing: 18px;
+                padding: 20px;
+                spacing: 12px;
 
+                // Judul Bagian Kiri
                 HorizontalLayout {
-                    spacing: 12px;
-                    Rectangle {
-                        width: 44px;
-                        height: 44px;
-                        border-radius: 8px;
-                        background: #fee2e2;
-                        border-width: 1px;
-                        border-color: #fecaca;
+                    alignment: space-between;
+                    height: 24px;
 
-                        Path {
-                            width: 20px;
-                            height: 20px;
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            viewbox-width: 24;
-                            viewbox-height: 24;
-                            stroke: #b91c1c;
-                            stroke-width: 2.0px;
-                            commands: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
+                    Text {
+                        text: I18n.org-source-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                        vertical-alignment: center;
+                    }
+
+                    if root.organize-file-name != "": Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: Theme.badge-bg;
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            alignment: center;
+
+                            Text {
+                                text: root.organize-total-pages + I18n.pages-suffix;
+                                color: Theme.badge-text;
+                                font-size: 11.5px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
                         }
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text { text: "Organize & Tata Ulang PDF"; font-size: 16px; font-weight: 700; color: #0f172a; }
-                        Text { text: "Putar halaman, balikkan urutan, atau susun kembali dokumen."; font-size: 12.5px; color: #64748b; }
+                }
+
+                // Baris Pemilih File: Kotak path di kiri + Tombol [Pilih File] di kanan
+                HorizontalLayout {
+                    spacing: 8px;
+                    height: 40px;
+
+                    // Kotak Path Dokumen (Bisa diklik langsung untuk memilih berkas)
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: file-pick-touch.has-hover ? Theme.primary : #cbd5e1;
+                        background: file-pick-touch.has-hover ? Theme.soft-bg : #f8fafc;
+
+                        file-pick-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.organize-pick-file(); }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 8px;
+
+                            VerticalLayout {
+                                alignment: center;
+                                width: 16px;
+
+                                Path {
+                                    width: 16px;
+                                    height: 16px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: root.organize-file-path != "" ? Theme.primary : #94a3b8;
+                                    stroke-width: 2px;
+                                    commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                                }
+                            }
+
+                            Text {
+                                text: root.organize-file-path != "" ? root.organize-file-path : I18n.select-file-placeholder;
+                                color: root.organize-file-path != "" ? #0f172a : #94a3b8;
+                                font-size: 13px;
+                                font-weight: root.organize-file-path != "" ? 600 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    // Tombol Aksi Pilih File Merah Studio
+                    RibbonButton {
+                        label: root.organize-file-path != "" ? I18n.change-file : I18n.choose-file;
+                        icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                        primary: true;
+                        min-btn-width: 110px;
+                        btn-height: 40px;
+                        clicked => { root.organize-pick-file(); }
                     }
                 }
 
-                Rectangle { height: 1px; background: #e2e8f0; }
+                // Subheader & Kontrol Navigasi Pratinjau (Dengan Tombol Panah Baru & Bersih)
+                HorizontalLayout {
+                    alignment: space-between;
+                    height: 28px;
 
-                RibbonButton {
-                    label: root.organize-file-name != "" ? root.organize-file-name : "Buka PDF untuk Diorganisir";
-                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
-                    min-btn-width: 200px;
-                    btn-height: 40px;
-                    clicked => { root.organize-pick-file(); }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: center;
+
+                        Text {
+                            text: I18n.doc-preview-title;
+                            font-size: 13.5px;
+                            font-weight: 700;
+                            color: #1e293b;
+                            vertical-alignment: center;
+                        }
+
+                        if root.organize-file-size != "": Text {
+                            text: "(" + root.organize-file-size + ")";
+                            font-size: 12px;
+                            color: #64748b;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if root.organize-has-preview: HorizontalLayout {
+                        spacing: 6px;
+                        alignment: center;
+
+                        ChevronNavButton {
+                            direction: "left";
+                            enabled: root.organize-preview-page > 1 && !root.is-processing;
+                            clicked => { root.organize-change-page(root.organize-preview-page - 1); }
+                        }
+
+                        Rectangle {
+                            height: 28px;
+                            border-radius: 6px;
+                            background: #f1f5f9;
+                            border-width: 1px;
+                            border-color: #e2e8f0;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                alignment: center;
+
+                                Text {
+                                    text: "Halaman " + root.organize-preview-page + " / " + root.organize-total-pages;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: #334155;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        ChevronNavButton {
+                            direction: "right";
+                            enabled: root.organize-preview-page < root.organize-total-pages && !root.is-processing;
+                            clicked => { root.organize-change-page(root.organize-preview-page + 1); }
+                        }
+                    }
                 }
 
-                if root.organize-file-name != "": VerticalLayout {
-                    spacing: 12px;
-                    Text {
-                        text: "Dokumen siap: " + root.organize-total-pages + " halaman dimuat";
-                        color: #b91c1c;
-                        font-size: 12.5px;
-                        font-weight: 600;
+                // Area Kanvas Pratinjau Halaman PDF / Dropzone
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 280px;
+                    background: (root.organize-is-dragging || (!root.organize-has-preview && drop-touch.has-hover)) ? Theme.soft-bg : #f8fafc;
+                    border-radius: 10px;
+                    border-width: (root.organize-is-dragging || (!root.organize-has-preview && drop-touch.has-hover)) ? 2px : 1px;
+                    border-color: (root.organize-is-dragging || (!root.organize-has-preview && drop-touch.has-hover)) ? Theme.primary : #e2e8f0;
+                    clip: true;
+
+                    // Saat ada berkas yang dimuat: Tampilkan halaman PDF nyata
+                    if root.organize-has-preview: Image {
+                        source: root.organize-preview-image;
+                        image-fit: contain;
+                        width: 100%;
+                        height: 100%;
+                    }
+
+                    // Saat belum ada berkas: Tampilkan Dropzone yang ramah, interaktif & terpusat sempurna
+                    if !root.organize-has-preview: VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        alignment: center;
+                        spacing: 12px;
+
+                        Path {
+                            width: 44px;
+                            height: 44px;
+                            x: (parent.width - self.width) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: (root.organize-is-dragging || drop-touch.has-hover) ? Theme.primary : #94a3b8;
+                            stroke-width: 1.8px;
+                            commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
+                        }
+
+                        Text {
+                            text: root.organize-is-dragging
+                                ? I18n.drop-release
+                                : I18n.drop-title;
+                            color: (root.organize-is-dragging || drop-touch.has-hover) ? Theme.primary : #0f172a;
+                            font-size: 15px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: I18n.drop-subtitle;
+                            color: #64748b;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+
+                            Rectangle {
+                                height: 26px;
+                                border-radius: 13px;
+                                background: #f1f5f9;
+                                border-width: 1px;
+                                border-color: #e2e8f0;
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: I18n.drop-supported;
+                                        color: #64748b;
+                                        font-size: 11.5px;
+                                        font-weight: 500;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // TouchArea mencakup seluruh kanvas saat belum ada file
+                    drop-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        enabled: !root.organize-has-preview;
+                        mouse-cursor: !root.organize-has-preview ? pointer : default;
+                        clicked => {
+                            if !root.organize-has-preview {
+                                root.organize-pick-file();
+                            }
+                        }
+                    }
+                }
+
+                // Panel Aksi Cepat Halaman di Bawah Pratinjau
+                if root.organize-has-preview: HorizontalLayout {
+                    spacing: 8px;
+                    height: 36px;
+                    alignment: center;
+
+                    RibbonButton {
+                        label: "◀ Geser Mundur";
+                        btn-height: 36px;
+                        min-btn-width: 120px;
+                        enabled: root.organize-preview-page > 1 && !root.is-processing;
+                        clicked => { root.organize-move-backward(); }
                     }
 
                     RibbonButton {
-                        label: root.is-processing ? "Memproses..." : "Simpan Urutan Dokumen";
-                        icon-path: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
-                        primary: true;
-                        btn-height: 42px;
+                        label: "Geser Maju ▶";
+                        btn-height: 36px;
+                        min-btn-width: 120px;
+                        enabled: root.organize-preview-page < root.organize-total-pages && !root.is-processing;
+                        clicked => { root.organize-move-forward(); }
+                    }
+
+                    RibbonButton {
+                        label: "↻ Putar +90°";
+                        icon-path: "M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67";
+                        btn-height: 36px;
+                        min-btn-width: 115px;
                         enabled: !root.is-processing;
-                        clicked => { root.handle-organize(); }
+                        clicked => { root.organize-rotate-current(90); }
+                    }
+
+                    RibbonButton {
+                        label: "🗑 Hapus Hal.";
+                        is-danger: true;
+                        btn-height: 36px;
+                        min-btn-width: 105px;
+                        enabled: root.organize-total-pages > 1 && !root.is-processing;
+                        clicked => { root.organize-delete-current(); }
+                    }
+                }
+            }
+        }
+
+        // ================= KARTU KANAN: PANEL TATA ULANG HALAMAN =================
+        Rectangle {
+            width: 390px;
+            horizontal-stretch: 0;
+            background: #ffffff;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #00000008;
+            clip: true;
+
+            Flickable {
+                width: 100%;
+                height: 100%;
+                interactive: true;
+                content-height: right-organize-col.preferred-height;
+
+                right-organize-col := VerticalLayout {
+                    width: parent.width;
+                    padding: 20px;
+                    spacing: 14px;
+
+                    // 2. Judul Bagian Kanan
+                Text {
+                        text: "2. Panel Tata Ulang & Urutan Halaman";
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+
+                    // ============ KARTU 1: PINDAHKAN POSISI HALAMAN AKTIF ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 10px;
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Pindahkan Posisi Halaman Ini";
+                                    font-size: 13px;
+                                    font-weight: 700;
+                                    color: #0f172a;
+                                }
+
+                                if root.organize-has-preview: Rectangle {
+                                    height: 22px;
+                                    border-radius: 4px;
+                                    background: #fee2e2;
+
+                                    HorizontalLayout {
+                                        padding-left: 6px;
+                                        padding-right: 6px;
+
+                                        Text {
+                                            text: I18n.page-prefix + root.organize-preview-page + " / " + root.organize-total-pages;
+                                            color: Theme.badge-text;
+                                            font-size: 11px;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if root.organize-page-info != "": Text {
+                                text: root.organize-page-info;
+                                font-size: 11.5px;
+                                color: #64748b;
+                            }
+
+                            // Tombol Geser 1 Posisi (Mundur / Maju)
+                        HorizontalLayout {
+                                spacing: 8px;
+
+                                RibbonButton {
+                                    label: "◀ Geser Mundur (Tukar Sebelum)";
+                                    min-btn-width: 140px;
+                                    btn-height: 36px;
+                                    enabled: root.organize-preview-page > 1 && !root.is-processing;
+                                    clicked => { root.organize-move-backward(); }
+                                }
+
+                                RibbonButton {
+                                    label: "Geser Maju (Tukar Sesudah) ▶";
+                                    min-btn-width: 140px;
+                                    btn-height: 36px;
+                                    enabled: root.organize-preview-page < root.organize-total-pages && !root.is-processing;
+                                    clicked => { root.organize-move-forward(); }
+                                }
+                            }
+
+                            // Tombol Geser Langsung ke Ujung
+                        HorizontalLayout {
+                                spacing: 8px;
+
+                                RibbonButton {
+                                    label: "⇤ Jadikan Halaman 1 (Cover)";
+                                    min-btn-width: 140px;
+                                    btn-height: 34px;
+                                    enabled: root.organize-preview-page > 1 && !root.is-processing;
+                                    clicked => { root.organize-move-first(); }
+                                }
+
+                                RibbonButton {
+                                    label: "⇥ Pindahkan ke Paling Akhir";
+                                    min-btn-width: 140px;
+                                    btn-height: 34px;
+                                    enabled: root.organize-preview-page < root.organize-total-pages && !root.is-processing;
+                                    clicked => { root.organize-move-last(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============ KARTU 2: TINDAKAN LEMBAR HALAMAN TERPILIH ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 10px;
+
+                            Text {
+                                text: "Tindakan Lembar Halaman Saat Ini";
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                RibbonButton {
+                                    label: "↻ Putar +90° (CW)";
+                                    icon-path: "M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67";
+                                    min-btn-width: 110px;
+                                    btn-height: 36px;
+                                    enabled: root.organize-has-preview && !root.is-processing;
+                                    clicked => { root.organize-rotate-current(90); }
+                                }
+
+                                RibbonButton {
+                                    label: "↺ Putar -90° (CCW)";
+                                    min-btn-width: 110px;
+                                    btn-height: 36px;
+                                    enabled: root.organize-has-preview && !root.is-processing;
+                                    clicked => { root.organize-rotate-current(270); }
+                                }
+
+                                RibbonButton {
+                                    label: "🗑 Hapus Hal. Ini";
+                                    is-danger: true;
+                                    min-btn-width: 110px;
+                                    btn-height: 36px;
+                                    enabled: root.organize-has-preview && root.organize-total-pages > 1 && !root.is-processing;
+                                    clicked => { root.organize-delete-current(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============ KARTU 3: OPERASI CEPAT SELURUH DOKUMEN (BATCH) ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 10px;
+
+                            Text {
+                                text: "Operasi Serentak Seluruh Dokumen (Batch)";
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                RibbonButton {
+                                    label: "↻ Putar Semua +90°";
+                                    min-btn-width: 110px;
+                                    btn-height: 34px;
+                                    enabled: root.organize-has-preview && !root.is-processing;
+                                    clicked => { root.organize-rotate-all(90); }
+                                }
+
+                                RibbonButton {
+                                    label: "⇄ Balik Urutan (Reverse)";
+                                    min-btn-width: 125px;
+                                    btn-height: 34px;
+                                    enabled: root.organize-has-preview && !root.is-processing;
+                                    clicked => { root.organize-reverse-all(); }
+                                }
+
+                                RibbonButton {
+                                    label: "⟲ Reset Asli";
+                                    min-btn-width: 90px;
+                                    btn-height: 34px;
+                                    enabled: root.organize-is-modified && !root.is-processing;
+                                    clicked => { root.organize-reset(); }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============ KARTU 4: STATUS DOKUMEN ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 6px;
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.file-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 100px;
+                                }
+
+                                Text {
+                                    text: root.organize-file-name != "" ? root.organize-file-name : I18n.not-selected;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.organize-file-name != "" ? #0f172a : #94a3b8;
+                                    overflow: elide;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.total-pages-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 100px;
+                                }
+
+                                Text {
+                                    text: root.organize-total-pages > 0 ? (root.organize-total-pages + I18n.pages-suffix) : "-";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #0f172a;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.org-status-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 100px;
+                                }
+
+                                Text {
+                                    text: root.organize-is-modified ? I18n.org-status-modified : I18n.org-status-original;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: root.organize-is-modified ? Theme.soft-text : #16a34a;
+                                }
+                            }
+                        }
+                    }
+
+                    // Spacer Penolak Vertikal
+                Rectangle {
+                        vertical-stretch: 1;
+                    }
+
+                    // Tombol Eksekusi Simpan Merah Solid di Kanan Bawah
+                HorizontalLayout {
+                        alignment: end;
+
+                        RibbonButton {
+                            label: root.is-processing ? I18n.processing : I18n.org-btn-save;
+                            icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8";
+                            primary: true;
+                            min-btn-width: 230px;
+                            btn-height: 44px;
+                            enabled: root.organize-file-path != "" && !root.is-processing;
+                            clicked => { root.handle-organize(); }
+                        }
                     }
                 }
             }

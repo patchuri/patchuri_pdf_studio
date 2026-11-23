@@ -37,6 +37,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let split_path = Rc::new(RefCell::new(None::<PathBuf>));
     let export_path = Rc::new(RefCell::new(None::<PathBuf>));
     let organize_path = Rc::new(RefCell::new(None::<PathBuf>));
+    let organize_pages = Rc::new(RefCell::new(Vec::<(u32, i64)>::new()));
     let compress_path = Rc::new(RefCell::new(None::<PathBuf>));
 
     // === LISTENER DRAG & DROP FILE / FOLDER DARI WINDOWS EXPLORER ===
@@ -46,6 +47,10 @@ fn main() -> Result<(), slint::PlatformError> {
         let convert_files = Rc::clone(&convert_files);
         let edit_path = Rc::clone(&edit_path);
         let split_path = Rc::clone(&split_path);
+        let export_path = Rc::clone(&export_path);
+        let organize_path = Rc::clone(&organize_path);
+        let organize_pages = Rc::clone(&organize_pages);
+        let compress_path = Rc::clone(&compress_path);
         ui.window().on_winit_window_event(move |_window, event| {
             let Some(ui) = ui_weak.upgrade() else {
                 return EventResult::Propagate;
@@ -59,17 +64,33 @@ fn main() -> Result<(), slint::PlatformError> {
                         ui.set_convert_is_dragging(true);
                     } else if active_tab == "gabung" {
                         ui.set_is_dragging(true);
+                    } else if active_tab == "splitter" {
+                        ui.set_split_is_dragging(true);
+                    } else if active_tab == "pdf_to_office" {
+                        ui.set_export_is_dragging(true);
+                    } else if active_tab == "kompresor" {
+                        ui.set_compress_is_dragging(true);
+                    } else if active_tab == "organize" {
+                        ui.set_organize_is_dragging(true);
                     }
                     EventResult::Propagate
                 }
                 WindowEvent::HoveredFileCancelled => {
                     ui.set_convert_is_dragging(false);
                     ui.set_is_dragging(false);
+                    ui.set_split_is_dragging(false);
+                    ui.set_export_is_dragging(false);
+                    ui.set_compress_is_dragging(false);
+                    ui.set_organize_is_dragging(false);
                     EventResult::Propagate
                 }
                 WindowEvent::DroppedFile(path) => {
                     ui.set_convert_is_dragging(false);
                     ui.set_is_dragging(false);
+                    ui.set_split_is_dragging(false);
+                    ui.set_export_is_dragging(false);
+                    ui.set_compress_is_dragging(false);
+                    ui.set_organize_is_dragging(false);
 
                     if active_tab == "convert" {
                         let mut list = convert_files.borrow_mut();
@@ -128,6 +149,33 @@ fn main() -> Result<(), slint::PlatformError> {
                                 .unwrap_or(false)
                         {
                             handlers::tools::load_split_file(&ui, path.clone(), &split_path);
+                        }
+                    } else if active_tab == "pdf_to_office" {
+                        if path.is_file()
+                            && path
+                                .extension()
+                                .map(|e| e.eq_ignore_ascii_case("pdf"))
+                                .unwrap_or(false)
+                        {
+                            handlers::tools::load_export_file(&ui, path.clone(), &export_path);
+                        }
+                    } else if active_tab == "kompresor" {
+                        if path.is_file()
+                            && path
+                                .extension()
+                                .map(|e| e.eq_ignore_ascii_case("pdf"))
+                                .unwrap_or(false)
+                        {
+                            handlers::tools::load_compress_file(&ui, path.clone(), &compress_path);
+                        }
+                    } else if active_tab == "organize" {
+                        if path.is_file()
+                            && path
+                                .extension()
+                                .map(|e| e.eq_ignore_ascii_case("pdf"))
+                                .unwrap_or(false)
+                        {
+                            handlers::tools::load_organize_file(&ui, path.clone(), &organize_path, &organize_pages);
                         }
                     } else {
                         // Jika file non-PDF didrop saat bukan di tab convert, otomatis arahkan ke konversi
@@ -200,8 +248,10 @@ fn main() -> Result<(), slint::PlatformError> {
         Rc::clone(&split_path),
         Rc::clone(&export_path),
         Rc::clone(&organize_path),
+        Rc::clone(&organize_pages),
         Rc::clone(&compress_path),
     );
+    handlers::settings::setup(&ui);
 
     ui.run()
 }

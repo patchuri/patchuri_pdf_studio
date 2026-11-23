@@ -1,148 +1,462 @@
-import { RibbonButton } from "../components/widgets.slint";
+import {
+    RibbonButton,
+    ChevronNavButton,
+    ToolSegmentButton,
+    RadioOptionCard,
+    Theme,
+    I18n,
+} from "../components/widgets.slint";
 
 export component TabCompress inherits VerticalLayout {
     in property <string> compress-file-name: "";
+    in property <string> compress-file-path: "";
+    in property <string> compress-file-size: "";
+    in property <int> compress-total-pages: 0;
+    in-out property <int> compress-preview-page: 1;
+    in property <image> compress-preview-image;
+    in property <bool> compress-has-preview: false;
+    in property <bool> compress-is-dragging: false;
     in-out property <string> compress-level: "standard"; // "standard" atau "max"
     in property <bool> is-processing: false;
 
     callback compress-pick-file();
+    callback compress-change-page(int);
     callback handle-compress();
 
     width: 100%;
     height: 100%;
-    padding: 24px;
-    alignment: center;
+    padding: 20px;
+    spacing: 0px;
 
     HorizontalLayout {
-        alignment: center;
+        width: 100%;
+        height: 100%;
+        spacing: 20px;
+
+        // ================= KARTU KIRI: PILIH SUMBER & PRATINJAU =================
         Rectangle {
-            width: 580px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            background: #ffffff;
-            drop-shadow-blur: 12px;
-            drop-shadow-color: #00000010;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #00000008;
 
             VerticalLayout {
-                padding: 28px;
-                spacing: 18px;
+                padding: 20px;
+                spacing: 12px;
 
+                // Judul Bagian Kiri
                 HorizontalLayout {
-                    spacing: 12px;
-                    Rectangle {
-                        width: 44px;
-                        height: 44px;
-                        border-radius: 8px;
-                        background: #fee2e2;
-                        border-width: 1px;
-                        border-color: #fecaca;
+                    alignment: space-between;
+                    height: 24px;
 
-                        Path {
-                            width: 20px;
-                            height: 20px;
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            viewbox-width: 24;
-                            viewbox-height: 24;
-                            stroke: #b91c1c;
-                            stroke-width: 2.0px;
-                            commands: "M4 14h6m0 0v6m0-6L3 21 M20 10h-6m0 0V4m0 6l7-7";
+                    Text {
+                        text: I18n.comp-source-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                        vertical-alignment: center;
+                    }
+
+                    if root.compress-file-name != "": Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: Theme.badge-bg;
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            alignment: center;
+
+                            Text {
+                                text: root.compress-total-pages + I18n.pages-suffix;
+                                color: Theme.badge-text;
+                                font-size: 11.5px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
                         }
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text { text: "Kompres PDF Standar / Ekstrem"; font-size: 16px; font-weight: 700; color: #0f172a; }
-                        Text { text: "Kecilkan ukuran file PDF agar mudah dikirim melalui Email atau WhatsApp."; font-size: 12.5px; color: #64748b; }
+                }
+
+                // Baris Pemilih File: Kotak path di kiri + Tombol [Pilih File] di kanan
+                HorizontalLayout {
+                    spacing: 8px;
+                    height: 40px;
+
+                    // Kotak Path Dokumen (Bisa diklik langsung untuk memilih berkas)
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: file-pick-touch.has-hover ? Theme.primary : #cbd5e1;
+                        background: file-pick-touch.has-hover ? Theme.soft-bg : #f8fafc;
+
+                        file-pick-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.compress-pick-file(); }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 8px;
+
+                            VerticalLayout {
+                                alignment: center;
+                                width: 16px;
+
+                                Path {
+                                    width: 16px;
+                                    height: 16px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: root.compress-file-path != "" ? Theme.primary : #94a3b8;
+                                    stroke-width: 2px;
+                                    commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                                }
+                            }
+
+                            Text {
+                                text: root.compress-file-path != "" ? root.compress-file-path : I18n.select-file-placeholder;
+                                color: root.compress-file-path != "" ? #0f172a : #94a3b8;
+                                font-size: 13px;
+                                font-weight: root.compress-file-path != "" ? 600 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    // Tombol Aksi Pilih File Merah Studio
+                    RibbonButton {
+                        label: root.compress-file-path != "" ? I18n.change-file : I18n.choose-file;
+                        icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                        primary: true;
+                        min-btn-width: 110px;
+                        btn-height: 40px;
+                        clicked => { root.compress-pick-file(); }
                     }
                 }
 
-                Rectangle { height: 1px; background: #e2e8f0; }
-
-                RibbonButton {
-                    label: root.compress-file-name != "" ? root.compress-file-name : "Pilih File PDF untuk Dikompres";
-                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
-                    min-btn-width: 200px;
-                    btn-height: 40px;
-                    clicked => { root.compress-pick-file(); }
-                }
-
-                if root.compress-file-name != "": VerticalLayout {
-                    spacing: 12px;
+                // Subheader & Kontrol Navigasi Pratinjau
+                HorizontalLayout {
+                    alignment: space-between;
+                    height: 28px;
 
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: 8px;
+                        alignment: center;
+
+                        Text {
+                            text: I18n.doc-preview-title;
+                            font-size: 13.5px;
+                            font-weight: 700;
+                            color: #1e293b;
+                            vertical-alignment: center;
+                        }
+
+                        if root.compress-file-size != "": Text {
+                            text: "(" + root.compress-file-size + ")";
+                            font-size: 12px;
+                            color: #64748b;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if root.compress-has-preview: HorizontalLayout {
+                        spacing: 6px;
+                        alignment: center;
+
+                        ChevronNavButton {
+                            direction: "left";
+                            enabled: root.compress-preview-page > 1 && !root.is-processing;
+                            clicked => { root.compress-change-page(root.compress-preview-page - 1); }
+                        }
+
                         Rectangle {
-                            horizontal-stretch: 1;
-                            height: 40px;
-                            border-radius: 8px;
+                            height: 28px;
+                            border-radius: 6px;
+                            background: #f1f5f9;
                             border-width: 1px;
-                            border-color: root.compress-level == "standard" ? #DC2626 : #cbd5e1;
-                            background: root.compress-level == "standard" ? #fef2f2 : #ffffff;
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.compress-level = "standard"; }
-                            }
+                            border-color: #e2e8f0;
+
                             HorizontalLayout {
                                 padding-left: 12px;
-                                spacing: 8px;
+                                padding-right: 12px;
                                 alignment: center;
-                                Rectangle {
-                                    width: 8px;
-                                    height: 8px;
-                                    border-radius: 4px;
-                                    background: root.compress-level == "standard" ? #DC2626 : #94a3b8;
-                                }
+
                                 Text {
-                                    text: "Standar (Rekomendasi)";
-                                    color: root.compress-level == "standard" ? #b91c1c : #475569;
-                                    font-size: 13px;
-                                    font-weight: 600;
+                                    text: I18n.page-prefix + root.compress-preview-page + " / " + root.compress-total-pages;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: #334155;
                                     vertical-alignment: center;
                                 }
                             }
                         }
 
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 40px;
-                            border-radius: 8px;
-                            border-width: 1px;
-                            border-color: root.compress-level == "max" ? #DC2626 : #cbd5e1;
-                            background: root.compress-level == "max" ? #fef2f2 : #ffffff;
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.compress-level = "max"; }
-                            }
-                            HorizontalLayout {
-                                padding-left: 12px;
-                                spacing: 8px;
-                                alignment: center;
-                                Rectangle {
-                                    width: 8px;
-                                    height: 8px;
-                                    border-radius: 4px;
-                                    background: root.compress-level == "max" ? #DC2626 : #94a3b8;
-                                }
-                                Text {
-                                    text: "Ekstrem / Web";
-                                    color: root.compress-level == "max" ? #b91c1c : #475569;
-                                    font-size: 13px;
-                                    font-weight: 600;
-                                    vertical-alignment: center;
+                        ChevronNavButton {
+                            direction: "right";
+                            enabled: root.compress-preview-page < root.compress-total-pages && !root.is-processing;
+                            clicked => { root.compress-change-page(root.compress-preview-page + 1); }
+                        }
+                    }
+                }
+
+                // Area Kanvas Pratinjau Halaman PDF / Dropzone
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 280px;
+                    background: (root.compress-is-dragging || (!root.compress-has-preview && drop-touch.has-hover)) ? #fef2f2 : #f8fafc;
+                    border-radius: 10px;
+                    border-width: (root.compress-is-dragging || (!root.compress-has-preview && drop-touch.has-hover)) ? 2px : 1px;
+                    border-color: (root.compress-is-dragging || (!root.compress-has-preview && drop-touch.has-hover)) ? #DC2626 : #e2e8f0;
+                    clip: true;
+
+                    // Saat ada berkas yang dimuat: Tampilkan halaman PDF nyata
+                    if root.compress-has-preview: Image {
+                        source: root.compress-preview-image;
+                        image-fit: contain;
+                        width: 100%;
+                        height: 100%;
+                    }
+
+                    // Saat belum ada berkas: Tampilkan Dropzone yang ramah, interaktif & terpusat sempurna
+                    if !root.compress-has-preview: VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        alignment: center;
+                        spacing: 12px;
+
+                        Path {
+                            width: 44px;
+                            height: 44px;
+                            x: (parent.width - self.width) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: (root.compress-is-dragging || drop-touch.has-hover) ? Theme.primary : #94a3b8;
+                            stroke-width: 1.8px;
+                            commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
+                        }
+
+                        Text {
+                            text: root.compress-is-dragging
+                                ? I18n.drop-release
+                                : I18n.drop-title;
+                            color: (root.compress-is-dragging || drop-touch.has-hover) ? Theme.primary : #0f172a;
+                            font-size: 15px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: I18n.drop-subtitle;
+                            color: #64748b;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+
+                            Rectangle {
+                                height: 26px;
+                                border-radius: 13px;
+                                background: #f1f5f9;
+                                border-width: 1px;
+                                border-color: #e2e8f0;
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: I18n.drop-supported;
+                                        color: #64748b;
+                                        font-size: 11.5px;
+                                        font-weight: 500;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: center;
+                                    }
                                 }
                             }
                         }
                     }
 
-                    RibbonButton {
-                        label: root.is-processing ? "Memproses Kompresi..." : "Mulai Kompres PDF";
-                        icon-path: "M4 14h6m0 0v6m0-6L3 21 M20 10h-6m0 0V4m0 6l7-7";
-                        primary: true;
-                        btn-height: 42px;
-                        enabled: !root.is-processing;
-                        clicked => { root.handle-compress(); }
+                    // TouchArea mencakup seluruh kanvas saat belum ada file
+                    drop-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        enabled: !root.compress-has-preview;
+                        mouse-cursor: !root.compress-has-preview ? pointer : default;
+                        clicked => {
+                            if !root.compress-has-preview {
+                                root.compress-pick-file();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ================= KARTU KANAN: OPSI KOMPRESI PDF =================
+        Rectangle {
+            width: 380px;
+            horizontal-stretch: 0;
+            background: #ffffff;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #00000008;
+            clip: true;
+
+            Flickable {
+                width: 100%;
+                height: 100%;
+                interactive: true;
+                content-height: right-compress-col.preferred-height;
+
+                right-compress-col := VerticalLayout {
+                    width: parent.width;
+                    padding: 20px;
+                    spacing: 16px;
+
+                    // 2. Judul Bagian Kanan
+                Text {
+                        text: I18n.comp-options-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+
+                    // Opsi Radio Card 1: Kompresi Standar
+                RadioOptionCard {
+                        selected: root.compress-level == "standard";
+                        title: I18n.comp-standard-title;
+                        subtitle: I18n.comp-standard-sub;
+                        clicked => { root.compress-level = "standard"; }
+                    }
+
+                    // Opsi Radio Card 2: Kompresi Ekstrem
+                RadioOptionCard {
+                        selected: root.compress-level == "max";
+                        title: I18n.comp-extreme-title;
+                        subtitle: I18n.comp-extreme-sub;
+                        clicked => { root.compress-level = "max"; }
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: #f1f5f9;
+                    }
+
+                    // Kotak Ringkasan Hasil Kompresi
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+
+                            Text {
+                                text: I18n.comp-summary-title;
+                                font-size: 12.5px;
+                                font-weight: 700;
+                                color: #334155;
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                background: #e2e8f0;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.file-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 100px;
+                                }
+
+                                Text {
+                                    text: root.compress-file-name != "" ? root.compress-file-name : I18n.not-selected;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.compress-file-name != "" ? #0f172a : #94a3b8;
+                                    overflow: elide;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.size-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 100px;
+                                }
+
+                                Text {
+                                    text: root.compress-file-size != "" ? root.compress-file-size : "-";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #0f172a;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.comp-est-ratio;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 100px;
+                                }
+
+                                Text {
+                                    text: root.compress-level == "standard" ? "Hemat ~50% s/d 70% (Kualitas Tinggi)" : "Hemat ~70% s/d 85% (Kualitas Web)";
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: Theme.soft-text;
+                                    wrap: word-wrap;
+                                    horizontal-stretch: 1;
+                                }
+                            }
+                        }
+                    }
+
+                    // Spacer Penolak Vertikal
+                Rectangle {
+                        vertical-stretch: 1;
+                    }
+
+                    // Tombol Eksekusi Kompresi Merah Solid di Kanan Bawah
+                HorizontalLayout {
+                        alignment: end;
+
+                        RibbonButton {
+                            label: root.is-processing ? I18n.processing : I18n.comp-btn-run;
+                            icon-path: "M4 14h6m0 0v6m0-6L3 21 M20 10h-6m0 0V4m0 6l7-7";
+                            primary: true;
+                            min-btn-width: 200px;
+                            btn-height: 44px;
+                            enabled: root.compress-file-path != "" && !root.is-processing;
+                            clicked => { root.handle-compress(); }
+                        }
                     }
                 }
             }

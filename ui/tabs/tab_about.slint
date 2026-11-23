@@ -1,0 +1,660 @@
+import { RibbonButton, Theme, I18n } from "../components/widgets.slint";
+
+export component TabAbout inherits Rectangle {
+    in property <string> about-app-name: "RSHGW PDF Studio";
+    in property <string> about-app-version: "v0.2.0";
+    in property <string> about-app-build: "2026.11-RustSlint";
+    in property <string> about-system-info: "Windows 64-bit | Rust 1.84+ | GPU FemtoVG Engine";
+
+    callback about-check-update();
+    callback about-copy-sysinfo();
+    callback about-open-docs();
+
+    width: 100%;
+    height: 100%;
+    background: #f8fafc;
+
+    Flickable {
+        width: 100%;
+        height: 100%;
+        interactive: true;
+        content-height: about-content.preferred-height;
+
+        about-content := VerticalLayout {
+            padding: 24px;
+            spacing: 20px;
+
+            // ================= HERO BANNER BESAR =================
+            Rectangle {
+                border-radius: 14px;
+                background: Theme.soft-bg;
+                border-width: 1px;
+                border-color: Theme.soft-border;
+                drop-shadow-blur: 10px;
+                drop-shadow-color: Theme.shadow-color;
+
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 16px;
+
+                    HorizontalLayout {
+                        spacing: 20px;
+                        alignment: start;
+
+                        // Logo Box Besar Studio
+                        VerticalLayout {
+                            alignment: center;
+                            width: 60px;
+
+                            Rectangle {
+                                width: 60px;
+                                height: 60px;
+                                border-radius: 14px;
+                                background: Theme.header-gradient;
+                                drop-shadow-blur: 8px;
+                                drop-shadow-color: Theme.shadow-color;
+
+                                Text {
+                                    width: 100%;
+                                    height: 100%;
+                                    text: "PDF";
+                                    color: #ffffff;
+                                    font-size: 20px;
+                                    font-weight: 900;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        // Judul & Tagline
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 4px;
+
+                            HorizontalLayout {
+                                spacing: 12px;
+                                alignment: start;
+
+                                Text {
+                                    text: root.about-app-name;
+                                    font-size: 22px;
+                                    font-weight: 800;
+                                    color: #0f172a;
+                                    vertical-alignment: center;
+                                }
+
+                                Rectangle {
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: Theme.primary;
+
+                                    HorizontalLayout {
+                                        padding-left: 10px;
+                                        padding-right: 10px;
+                                        alignment: center;
+
+                                        Text {
+                                            text: root.about-app-version + " • Native Studio";
+                                            color: #ffffff;
+                                            font-size: 11.5px;
+                                            font-weight: 700;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: "Native Rust GPU-Accelerated PDF Utility Suite for Windows";
+                                font-size: 13.5px;
+                                font-weight: 600;
+                                color: Theme.soft-text;
+                            }
+
+                            Text {
+                                text: I18n.about-hero-desc;
+                                font-size: 12.5px;
+                                color: #475569;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= DUA KOLOM INFORMASI TEKNIS & FITUR =================
+            HorizontalLayout {
+                spacing: 20px;
+
+                // ---------- KOLOM KIRI: ARSITEKTUR & KEAMANAN ----------
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 20px;
+
+                    // KARTU 1: ARSITEKTUR TEKNOLOGI
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: "Spesifikasi Arsitektur & Mesin Inti";
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                background: #f1f5f9;
+                            }
+
+                            // Baris Info 1
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Bahasa Pemrograman";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "100% Native Rust 1.84+ (No Garbage Collection)";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            // Baris Info 2
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "GUI Toolkit & Render";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "Slint 1.9 (FemtoVG GPU OpenGL/DirectX)";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            // Baris Info 3
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Mesin Vektor PDF";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "Google PDFium Chromium Engine";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            // Baris Info 4
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Manipulasi Struktur PDF";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "Lopdf 0.32 (Lossless Tree & FlateStream)";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            // Baris Info 5
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Concurrency & Multithreading";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "Rayon Data-Parallelism Work Stealing";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            // Baris Info 6
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Integrasi OS Windows";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "Win32 DWM Accent Border & Explorer Drag-Drop";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+                        }
+                    }
+
+                    // KARTU 2: KEAMANAN & PRIVASI PENUH
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: "Privasi Dokumen & Keamanan Mutlak";
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                background: #f1f5f9;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                Path {
+                                    width: 18px;
+                                    height: 18px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: #16a34a;
+                                    stroke-width: 2.2px;
+                                    commands: "M20 6L9 17l-5-5";
+                                }
+
+                                Text {
+                                    text: "100% Offline Lokal — File PDF Anda tidak pernah diunggah ke internet atau server pihak ketiga.";
+                                    color: #334155;
+                                    font-size: 12.5px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                Path {
+                                    width: 18px;
+                                    height: 18px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: #16a34a;
+                                    stroke-width: 2.2px;
+                                    commands: "M20 6L9 17l-5-5";
+                                }
+
+                                Text {
+                                    text: "Keamanan Memori Kompilator Rust — Bebas dari kebocoran memori, dangling pointer, dan eksploitasi buffer.";
+                                    color: #334155;
+                                    font-size: 12.5px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+
+                                Path {
+                                    width: 18px;
+                                    height: 18px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: #16a34a;
+                                    stroke-width: 2.2px;
+                                    commands: "M20 6L9 17l-5-5";
+                                }
+
+                                Text {
+                                    text: "Single Executable Mandiri — Bebas ketergantungan runtime Java, Python, atau Node.js yang berat.";
+                                    color: #334155;
+                                    font-size: 12.5px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---------- KOLOM KANAN: FITUR & LISENSI ----------
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 20px;
+
+                    // KARTU 3: KEMAMPUAN MODUL LENGKAP
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 11px;
+
+                            Text {
+                                text: "Modul & Kemampuan RSHGW PDF Studio";
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                background: #f1f5f9;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• Read & Edit:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Viewer halaman instan, zoom, rotasi individual, hapus hal., watermark teks.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• Gabung PDF:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Penggabungan multi-file paralel berkecepatan tinggi dengan auto-compress.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• Konversi ke PDF:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Ubah foto (JPG, PNG, WEBP) dan dokumen Office (Word, Excel, PPT) ke PDF.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• Pisah / Split:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Ekstrak rentang halaman bebas, halaman ganjil/genap, atau pecah per halaman.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• PDF ke Word & Foto:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Ekspor ke dokumen Microsoft Word (.docx) dan ekstrak foto PNG/JPG tajam.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• Organize PDF:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Tukar urutan halaman, jadikan cover, pindah ke akhir, balik urutan, & rotasi.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: "• Kompres PDF:";
+                                    color: Theme.primary;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Pengecilan ukuran dokumen signifikan dengan pemadatan stream lossless.";
+                                    color: #475569;
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+
+                    // KARTU 4: INFORMASI LISENSI & PENGEMBANG
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: "Lisensi & Hak Cipta";
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                background: #f1f5f9;
+                            }
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Pengembang & Desain";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "RSHGW Development Studio";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Lisensi Perangkat Lunak";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "Studio Professional Edition";
+                                    color: #16a34a;
+                                    font-size: 12.5px;
+                                    font-weight: 700;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: space-between;
+
+                                Text {
+                                    text: "Hak Cipta";
+                                    color: #64748b;
+                                    font-size: 12.5px;
+                                }
+
+                                Text {
+                                    text: "© 2026 RSHGW Studio. All rights reserved.";
+                                    color: #0f172a;
+                                    font-size: 12.5px;
+                                    font-weight: 600;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= BILAH AKSI BAWAH =================
+            Rectangle {
+                border-radius: 12px;
+                background: #ffffff;
+                border-width: 1px;
+                border-color: #e2e8f0;
+                height: 64px;
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    alignment: space-between;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        RibbonButton {
+                            label: I18n.about-btn-sysinfo;
+                            min-btn-width: 170px;
+                            btn-height: 40px;
+                            clicked => { root.about-copy-sysinfo(); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 12px;
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            RibbonButton {
+                                label: I18n.about-btn-docs;
+                                min-btn-width: 190px;
+                                btn-height: 40px;
+                                clicked => { root.about-open-docs(); }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            RibbonButton {
+                                label: I18n.about-btn-update;
+                                primary: true;
+                                min-btn-width: 180px;
+                                btn-height: 42px;
+                                clicked => { root.about-check-update(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

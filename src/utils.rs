@@ -107,6 +107,76 @@ pub fn apply_native_window_icon(ui: &AppWindow) {
     }
 }
 
+pub fn update_native_window_theme(ui: &AppWindow, theme: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        #[link(name = "dwmapi")]
+        extern "system" {
+            fn DwmSetWindowAttribute(
+                hwnd: isize,
+                dwAttribute: u32,
+                pvAttribute: *const std::ffi::c_void,
+                cbAttribute: u32,
+            ) -> i32;
+        }
+        extern "system" {
+            fn FindWindowW(lpClassName: *const u16, lpWindowName: *const u16) -> isize;
+        }
+
+        const DWMWA_BORDER_COLOR: u32 = 34;
+        const DWMWA_CAPTION_COLOR: u32 = 35;
+        const DWMWA_TEXT_COLOR: u32 = 36;
+
+        let mut found_hwnd: isize = 0;
+
+        let _ = ui.window().with_winit_window(|win| {
+            use i_slint_backend_winit::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            if let Ok(handle) = win.window_handle() {
+                if let RawWindowHandle::Win32(h) = handle.as_raw() {
+                    found_hwnd = h.hwnd.get() as isize;
+                }
+            }
+        });
+
+        if found_hwnd == 0 {
+            let title: Vec<u16> = "RSHGW PDF Studio\0".encode_utf16().collect();
+            found_hwnd = unsafe { FindWindowW(std::ptr::null(), title.as_ptr()) };
+        }
+
+        if found_hwnd != 0 {
+            unsafe {
+                // COLORREF format is 0x00BBGGRR
+                let caption_color: u32 = match theme {
+                    "charcoal" => 0x00160D09,
+                    "light" => 0x008A3A1E,
+                    _ => 0x002626DC,
+                };
+                let text_color: u32 = 0x00FFFFFF;
+                let border_color: u32 = caption_color;
+
+                let _ = DwmSetWindowAttribute(
+                    found_hwnd,
+                    DWMWA_CAPTION_COLOR,
+                    &caption_color as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+                let _ = DwmSetWindowAttribute(
+                    found_hwnd,
+                    DWMWA_TEXT_COLOR,
+                    &text_color as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+                let _ = DwmSetWindowAttribute(
+                    found_hwnd,
+                    DWMWA_BORDER_COLOR,
+                    &border_color as *const _ as *const std::ffi::c_void,
+                    std::mem::size_of::<u32>() as u32,
+                );
+            }
+        }
+    }
+}
+
 pub fn render_pdf_page_to_slint_image(pdf_path: &Path, page_num: u32) -> Option<Image> {
     let pdfium = get_pdfium()?;
     let doc = pdfium.load_pdf_from_file(pdf_path, None).ok()?;
@@ -124,6 +194,45 @@ pub fn render_pdf_page_to_slint_image(pdf_path: &Path, page_num: u32) -> Option<
 
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, width, height);
     Some(Image::from_rgba8(buffer))
+}
+
+pub fn render_pdf_page_with_rotation_to_slint_image(
+    pdf_path: &Path,
+    page_num: u32,
+    rotation_deg: i64,
+) -> Option<Image> {
+    let pdfium = get_pdfium()?;
+    let doc = pdfium.load_pdf_from_file(pdf_path, None).ok()?;
+
+    let page_idx = page_num.saturating_sub(1) as u16;
+    let page = doc.pages().get(page_idx).ok()?;
+    let render_config = PdfRenderConfig::new()
+        .set_target_width(1100)
+        .set_maximum_height(1500);
+
+    let bitmap = page.render_with_config(&render_config).ok()?;
+    let rgba = bitmap.as_rgba_bytes();
+    let width = bitmap.width() as u32;
+    let height = bitmap.height() as u32;
+
+    let rot = rotation_deg.rem_euclid(360);
+    if rot == 0 {
+        let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, width, height);
+        Some(Image::from_rgba8(buffer))
+    } else if let Some(img) = image::RgbaImage::from_raw(width, height, rgba.to_vec()) {
+        let rotated = match rot {
+            90 => image::imageops::rotate90(&img),
+            180 => image::imageops::rotate180(&img),
+            270 => image::imageops::rotate270(&img),
+            _ => img,
+        };
+        let (w, h) = rotated.dimensions();
+        let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rotated.into_raw(), w, h);
+        Some(Image::from_rgba8(buffer))
+    } else {
+        let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&rgba, width, height);
+        Some(Image::from_rgba8(buffer))
+    }
 }
 
 pub struct RawThumb {

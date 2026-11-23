@@ -1,4 +1,4 @@
-import { RibbonButton, SquareIconButton, ToolSegmentButton, StyledInput, RadioItem } from "../components/widgets.slint";
+import { RibbonButton, ChevronNavButton, ToolSegmentButton, StyledInput, RadioOptionCard, PresetChip, Theme, I18n } from "../components/widgets.slint";
 
 export component TabSplitter inherits VerticalLayout {
     in property <string> split-file-name: "";
@@ -8,12 +8,14 @@ export component TabSplitter inherits VerticalLayout {
     in-out property <int> split-preview-page: 1;
     in property <image> split-preview-image;
     in property <bool> split-has-preview: false;
+    in property <bool> split-is-dragging: false;
     in-out property <string> split-mode: "range"; // "range" atau "all"
     in-out property <string> split-range: "1-1";
     in property <bool> is-processing: false;
 
     callback split-pick-file();
     callback split-change-page(int);
+    callback split-preset-range(string);
     callback handle-split();
 
     width: 100%;
@@ -29,6 +31,7 @@ export component TabSplitter inherits VerticalLayout {
         // ================= KARTU KIRI: PILIH SUMBER & PRATINJAU =================
         Rectangle {
             horizontal-stretch: 1;
+            min-width: 0px;
             background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
@@ -38,123 +41,179 @@ export component TabSplitter inherits VerticalLayout {
 
             VerticalLayout {
                 padding: 20px;
-                spacing: 14px;
+                spacing: 12px;
 
-                // 1. Judul Bagian Kiri
-                Text {
-                    text: "1. Pilih Dokumen PDF Sumber";
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: #0f172a;
-                }
-
-                // Baris Input File PDF Sumber + Tombol [+] Merah
-                VerticalLayout {
-                    spacing: 4px;
+                // Judul Bagian Kiri
+                HorizontalLayout {
+                    alignment: space-between;
+                    height: 24px;
 
                     Text {
-                        text: "File PDF Sumber";
-                        font-size: 11.5px;
-                        font-weight: 600;
-                        color: #64748b;
+                        text: I18n.split-source-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                        vertical-alignment: center;
                     }
 
-                    HorizontalLayout {
-                        spacing: 8px;
-                        height: 40px;
+                    if root.split-file-name != "": Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: Theme.badge-bg;
 
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 40px;
-                            border-radius: 8px;
-                            border-width: 1px;
-                            border-color: #cbd5e1;
-                            background: #f8fafc;
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            alignment: center;
 
-                            HorizontalLayout {
-                                padding-left: 12px;
-                                padding-right: 12px;
-
-                                Text {
-                                    text: root.split-file-path != "" ? root.split-file-path : "Klik tombol [+] untuk memilih file PDF...";
-                                    color: root.split-file-path != "" ? #0f172a : #94a3b8;
-                                    font-size: 13px;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
+                            Text {
+                                text: root.split-total-pages + I18n.pages-suffix;
+                                color: Theme.badge-text;
+                                font-size: 11.5px;
+                                font-weight: 700;
+                                vertical-alignment: center;
                             }
                         }
-
-                        SquareIconButton {
-                            label: "+";
-                            primary: true;
-                            btn-size: 40px;
-                            clicked => { root.split-pick-file(); }
-                        }
                     }
                 }
 
-                // Metadata Dokumen
-                Text {
-                    text: root.split-file-path != ""
-                        ? ("Total Halaman: " + root.split-total-pages + " halaman | Ukuran: " + root.split-file-size)
-                        : "Pilih file PDF terlebih dahulu untuk melihat rincian dan pratinjau.";
-                    color: root.split-file-path != "" ? #DC2626 : #94a3b8;
-                    font-size: 12.5px;
-                    font-weight: 600;
+                // Baris Pemilih File: Kotak path di kiri + Tombol [Pilih File] di kanan (terpisah rapi)
+                HorizontalLayout {
+                    spacing: 8px;
+                    height: 40px;
+
+                    // Kotak Path Dokumen (Bisa diklik langsung untuk memilih berkas)
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: file-pick-touch.has-hover ? Theme.primary : #cbd5e1;
+                        background: file-pick-touch.has-hover ? Theme.soft-bg : #f8fafc;
+
+                        file-pick-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.split-pick-file(); }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 8px;
+
+                            VerticalLayout {
+                                alignment: center;
+                                width: 16px;
+
+                                Path {
+                                    width: 16px;
+                                    height: 16px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: root.split-file-path != "" ? Theme.primary : #94a3b8;
+                                    stroke-width: 2px;
+                                    commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                                }
+                            }
+
+                            Text {
+                                text: root.split-file-path != "" ? root.split-file-path : I18n.select-file-placeholder;
+                                color: root.split-file-path != "" ? #0f172a : #94a3b8;
+                                font-size: 13px;
+                                font-weight: root.split-file-path != "" ? 600 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    // Tombol Aksi Pilih / Ganti File di samping kanan (terpisah rapi)
+                    RibbonButton {
+                        label: root.split-file-path != "" ? I18n.change-file : I18n.choose-file;
+                        icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                        primary: true;
+                        min-btn-width: 110px;
+                        btn-height: 40px;
+                        clicked => { root.split-pick-file(); }
+                    }
                 }
 
-                Rectangle { height: 1px; background: #f1f5f9; }
-
-                // Subheader Pratinjau Dokumen & Navigasi
+                // Subheader & Kontrol Navigasi Pratinjau
                 HorizontalLayout {
                     alignment: space-between;
                     height: 28px;
 
-                    Text {
-                        text: "Pratinjau Dokumen:";
-                        font-size: 13.5px;
-                        font-weight: 700;
-                        color: #1e293b;
-                        vertical-alignment: center;
-                    }
-
-                    if root.split-has-preview: HorizontalLayout {
+                    HorizontalLayout {
                         spacing: 8px;
                         alignment: center;
 
-                        ToolSegmentButton {
-                            label: "<";
+                        Text {
+                            text: I18n.doc-preview-title;
+                            font-size: 13.5px;
+                            font-weight: 700;
+                            color: #1e293b;
+                            vertical-alignment: center;
+                        }
+
+                        if root.split-file-size != "": Text {
+                            text: "(" + root.split-file-size + ")";
+                            font-size: 12px;
+                            color: #64748b;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if root.split-has-preview: HorizontalLayout {
+                        spacing: 6px;
+                        alignment: center;
+
+                        ChevronNavButton {
+                            direction: "left";
                             enabled: root.split-preview-page > 1 && !root.is-processing;
                             clicked => { root.split-change-page(root.split-preview-page - 1); }
                         }
 
-                        Text {
-                            text: "Halaman " + root.split-preview-page + " dari " + root.split-total-pages;
-                            font-size: 12.5px;
-                            font-weight: 600;
-                            color: #475569;
-                            vertical-alignment: center;
+                        Rectangle {
+                            height: 28px;
+                            border-radius: 6px;
+                            background: #f1f5f9;
+                            border-width: 1px;
+                            border-color: #e2e8f0;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                alignment: center;
+
+                                Text {
+                                    text: I18n.page-prefix + root.split-preview-page + " / " + root.split-total-pages;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: #334155;
+                                    vertical-alignment: center;
+                                }
+                            }
                         }
 
-                        ToolSegmentButton {
-                            label: ">";
+                        ChevronNavButton {
+                            direction: "right";
                             enabled: root.split-preview-page < root.split-total-pages && !root.is-processing;
                             clicked => { root.split-change-page(root.split-preview-page + 1); }
                         }
                     }
                 }
 
-                // Area Pratinjau Halaman PDF
+                // Area Kanvas Pratinjau Halaman PDF / Dropzone
                 Rectangle {
                     vertical-stretch: 1;
-                    min-height: 260px;
-                    background: #f8fafc;
-                    border-radius: 8px;
-                    border-width: 1px;
-                    border-color: #e2e8f0;
+                    min-height: 280px;
+                    background: (root.split-is-dragging || (!root.split-has-preview && drop-touch.has-hover)) ? Theme.soft-bg : #f8fafc;
+                    border-radius: 10px;
+                    border-width: (root.split-is-dragging || (!root.split-has-preview && drop-touch.has-hover)) ? 2px : 1px;
+                    border-color: (root.split-is-dragging || (!root.split-has-preview && drop-touch.has-hover)) ? Theme.primary : #e2e8f0;
                     clip: true;
 
+                    // Saat ada berkas yang dimuat: Tampilkan halaman PDF nyata
                     if root.split-has-preview: Image {
                         source: root.split-preview-image;
                         image-fit: contain;
@@ -162,34 +221,79 @@ export component TabSplitter inherits VerticalLayout {
                         height: 100%;
                     }
 
+                    // Saat belum ada berkas: Tampilkan Dropzone yang ramah, interaktif & terpusat sempurna
                     if !root.split-has-preview: VerticalLayout {
+                        width: 100%;
+                        height: 100%;
                         alignment: center;
-                        spacing: 10px;
+                        spacing: 12px;
 
                         Path {
-                            width: 36px;
-                            height: 36px;
+                            width: 44px;
+                            height: 44px;
                             x: (parent.width - self.width) / 2;
                             viewbox-width: 24;
                             viewbox-height: 24;
-                            stroke: #94a3b8;
+                            stroke: (root.split-is-dragging || drop-touch.has-hover) ? Theme.primary : #94a3b8;
                             stroke-width: 1.8px;
-                            commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                            commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
                         }
 
                         Text {
-                            text: "Belum Ada Dokumen PDF Dibuka";
+                            text: root.split-is-dragging
+                                ? I18n.drop-release
+                                : I18n.drop-title;
+                            color: (root.split-is-dragging || drop-touch.has-hover) ? Theme.primary : #0f172a;
+                            font-size: 15px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: I18n.drop-subtitle;
                             color: #64748b;
-                            font-size: 13.5px;
-                            font-weight: 600;
+                            font-size: 13px;
                             horizontal-alignment: center;
                         }
 
-                        Text {
-                            text: "Pilih file PDF melalui tombol [+] di atas untuk melihat halaman pratinjau.";
-                            color: #94a3b8;
-                            font-size: 12px;
-                            horizontal-alignment: center;
+                        HorizontalLayout {
+                            alignment: center;
+
+                            Rectangle {
+                                height: 26px;
+                                border-radius: 13px;
+                                background: #f1f5f9;
+                                border-width: 1px;
+                                border-color: #e2e8f0;
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: I18n.drop-supported;
+                                        color: #64748b;
+                                        font-size: 11.5px;
+                                        font-weight: 500;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // TouchArea mencakup seluruh kanvas saat belum ada file
+                    drop-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        enabled: !root.split-has-preview;
+                        mouse-cursor: !root.split-has-preview ? pointer : default;
+                        clicked => {
+                            if !root.split-has-preview {
+                                root.split-pick-file();
+                            }
                         }
                     }
                 }
@@ -198,88 +302,192 @@ export component TabSplitter inherits VerticalLayout {
 
         // ================= KARTU KANAN: OPSI EKSTRAKSI / PEMISAHAN =================
         Rectangle {
-            horizontal-stretch: 1;
+            width: 380px;
+            horizontal-stretch: 0;
             background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
             drop-shadow-blur: 8px;
             drop-shadow-color: #00000008;
+            clip: true;
 
-            VerticalLayout {
-                padding: 20px;
-                spacing: 16px;
+            Flickable {
+                width: 100%;
+                height: 100%;
+                interactive: true;
+                content-height: right-split-col.preferred-height;
 
-                // 2. Judul Bagian Kanan
+                right-split-col := VerticalLayout {
+                    width: parent.width;
+                    padding: 20px;
+                    spacing: 14px;
+
+                    // Judul Bagian Kanan
                 Text {
-                    text: "2. Opsi Ekstraksi / Pemisahan";
-                    font-size: 15px;
-                    font-weight: 700;
-                    color: #0f172a;
-                }
+                        text: I18n.split-options-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
 
-                // Opsi Radio 1: Ekstrak Halaman Tertentu
-                RadioItem {
-                    selected: root.split-mode == "range";
-                    text: "Ekstrak Halaman Tertentu (Menjadi 1 PDF Baru)";
-                    clicked => { root.split-mode = "range"; }
-                }
+                    // Opsi 1: Ekstrak Halaman Tertentu (Card Terstruktur)
+                RadioOptionCard {
+                        selected: root.split-mode == "range";
+                        title: I18n.split-mode-range-title;
+                        subtitle: I18n.split-mode-range-sub;
+                        clicked => { root.split-mode = "range"; }
+                    }
 
-                // Opsi Radio 2: Pecah Semua Halaman
-                RadioItem {
-                    selected: root.split-mode == "all";
-                    text: "Pecah Semua Halaman (Setiap halaman menjadi file PDF terpisah)";
-                    clicked => { root.split-mode = "all"; }
-                }
+                    // Opsi 2: Pecah Semua Halaman (Card Terstruktur)
+                RadioOptionCard {
+                        selected: root.split-mode == "all";
+                        title: I18n.split-mode-all-title;
+                        subtitle: I18n.split-mode-all-sub;
+                        clicked => { root.split-mode = "all"; }
+                    }
 
-                Rectangle { height: 1px; background: #f1f5f9; }
+                    Rectangle {
+                        height: 1px;
+                        background: #f1f5f9;
+                    }
 
-                // Kotak Input Nomor / Rentang Halaman
+                    // Area Input Rentang Halaman & Tombol Preset Pintar
                 VerticalLayout {
-                    spacing: 6px;
+                        spacing: 8px;
 
-                    Text {
-                        text: "Nomor / Rentang Halaman";
-                        font-size: 12px;
-                        font-weight: 600;
-                        color: root.split-mode == "range" ? #334155 : #94a3b8;
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Text {
+                                text: I18n.split-range-label;
+                                font-size: 12.5px;
+                                font-weight: 700;
+                                color: root.split-mode == "range" ? #1e293b : #94a3b8;
+                            }
+
+                            if root.split-mode == "range" && root.split-total-pages > 0: Text {
+                                text: "Total: " + root.split-total-pages + " hal";
+                                font-size: 11.5px;
+                                font-weight: 600;
+                                color: #b91c1c;
+                            }
+                        }
+
+                        if root.split-mode == "range" && root.split-total-pages > 0: Text {
+                            text: "Total: " + root.split-total-pages + " hal";
+                            font-size: 11.5px;
+                            font-weight: 600;
+                            color: Theme.badge-text;
+                        }
+
+                        // Tombol Pintas Preset Cepat (Hanya aktif saat mode rentang)
+                    if root.split-mode == "range": HorizontalLayout {
+                            spacing: 6px;
+
+                            PresetChip {
+                                label: "Semua (" + (root.split-total-pages > 0 ? ("1-" + root.split-total-pages) : "1-1") + ")";
+                                clicked => { root.split-preset-range("all"); }
+                            }
+
+                            PresetChip {
+                                label: "Ganjil";
+                                clicked => { root.split-preset-range("odd"); }
+                            }
+
+                            PresetChip {
+                                label: "Genap";
+                                clicked => { root.split-preset-range("even"); }
+                            }
+
+                            PresetChip {
+                                label: "5 Hal Awal";
+                                clicked => { root.split-preset-range("first5"); }
+                            }
+                        }
+
+                        Text {
+                            text: root.split-mode == "range"
+                                ? "Format: Gunakan tanda strip (-) untuk rentang dan koma (,) untuk halaman acak."
+                                : "Mode aktif: Setiap halaman otomatis disimpan sebagai Hal_001.pdf, Hal_002.pdf, dst.";
+                            font-size: 11.5px;
+                            color: #64748b;
+                        }
                     }
 
-                    StyledInput {
-                        placeholder: "Contoh: 1-5, 8, 11-15";
-                        text <=> root.split-range;
-                        enabled: root.split-mode == "range";
-                    }
-
-                    Text {
-                        text: root.split-mode == "range"
-                            ? "Gunakan tanda strip (-) untuk rentang dan koma (,) untuk halaman acak."
-                            : "Mode pecah semua halaman aktif: Setiap halaman akan otomatis diekstrak menjadi file terpisah.";
-                        font-size: 11.5px;
-                        color: #64748b;
-                    }
-                }
-
-                // Spacer / Penolak Vertikal agar tombol eksekusi menempel di bawah
+                    // Kotak Ringkasan Hasil Pemisahan (Mengisi Ruang Kosong Secara Elegan)
                 Rectangle {
-                    vertical-stretch: 1;
-                }
+                        border-radius: 9px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
 
-                // Tombol Eksekusi Merah Solid di Kanan Bawah
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+
+                            Text {
+                                text: I18n.split-summary-title;
+                                font-size: 12.5px;
+                                font-weight: 700;
+                                color: #334155;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.file-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 85px;
+                                }
+
+                                Text {
+                                    text: root.split-file-name != "" ? root.split-file-name : I18n.not-selected;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #0f172a;
+                                    overflow: elide;
+                                }
+                            }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: I18n.split-target-result; font-size: 12px; color: #64748b; width: 85px; }
+                            Text {
+                                text: root.split-mode == "range"
+                                    ? ("Rentang: " + root.split-range + " (1 PDF baru)")
+                                    : (root.split-total-pages > 0 ? (root.split-total-pages + " file PDF baru") : "Tiap halaman menjadi 1 file");
+                                font-size: 12px;
+                                font-weight: 700;
+                                color: Theme.soft-text;
+                            }
+                        }
+                    }
+
+                    // Spacer / Penolak Vertikal
+                Rectangle {
+                        vertical-stretch: 1;
+                    }
+
+                    // Tombol Eksekusi Merah Solid di Kanan Bawah
                 HorizontalLayout {
-                    alignment: end;
+                        alignment: end;
 
-                    RibbonButton {
-                        label: root.is-processing ? "Memproses Pemisahan..." : "Ekstrak / Pisahkan PDF";
-                        icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
-                        primary: true;
-                        min-btn-width: 220px;
-                        btn-height: 44px;
-                        enabled: root.split-file-path != "" && !root.is-processing;
-                        clicked => { root.handle-split(); }
+                        RibbonButton {
+                            label: root.is-processing ? I18n.split-btn-processing : I18n.split-btn-run;
+                            icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
+                            primary: true;
+                            min-btn-width: 200px;
+                            btn-height: 44px;
+                            enabled: root.split-file-path != "" && !root.is-processing;
+                            clicked => { root.handle-split(); }
+                        }
                     }
                 }
             }
         }
     }
+}
 }

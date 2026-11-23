@@ -1,4 +1,4 @@
-import { FileItem, NavTabButton } from "components/widgets.slint";
+import { FileItem, NavTabButton, Theme, I18n } from "components/widgets.slint";
 import { TabReadEdit } from "tabs/tab_read_edit.slint";
 import { TabGabung } from "tabs/tab_gabung.slint";
 import { TabConvert } from "tabs/tab_convert.slint";
@@ -6,8 +6,10 @@ import { TabSplitter } from "tabs/tab_splitter.slint";
 import { TabExport } from "tabs/tab_export.slint";
 import { TabOrganize } from "tabs/tab_organize.slint";
 import { TabCompress } from "tabs/tab_compress.slint";
+import { TabSettings } from "tabs/tab_settings.slint";
+import { TabAbout } from "tabs/tab_about.slint";
 
-export { FileItem }
+export { FileItem, Theme, I18n }
 
 export component AppWindow inherits Window {
     in-out property <image> app-icon;
@@ -16,8 +18,8 @@ export component AppWindow inherits Window {
     icon: root.app-icon;
     preferred-width: 1240px;
     preferred-height: 800px;
-    min-width: 1000px;
-    min-height: 640px;
+    min-width: 960px;
+    min-height: 580px;
     background: #ffffff;
     default-font-family: "Segoe UI";
 
@@ -61,20 +63,60 @@ export component AppWindow inherits Window {
     in-out property <int> split-preview-page: 1;
     in-out property <image> split-preview-image;
     in-out property <bool> split-has-preview: false;
+    in-out property <bool> split-is-dragging: false;
     in-out property <string> split-mode: "range"; // default "range" mencocokkan desain referensi
     in-out property <string> split-range: "1-1";
 
     // State Tab PDF ke Word & Foto
     in-out property <string> export-file-name: "";
+    in-out property <string> export-file-path: "";
+    in-out property <string> export-file-size: "";
+    in-out property <int> export-total-pages: 0;
+    in-out property <int> export-preview-page: 1;
+    in-out property <image> export-preview-image;
+    in-out property <bool> export-has-preview: false;
+    in-out property <bool> export-is-dragging: false;
     in-out property <string> export-mode: "images";
+    in-out property <string> export-image-format: "png";
 
     // State Tab Organize PDF
     in-out property <string> organize-file-name: "";
+    in-out property <string> organize-file-path: "";
+    in-out property <string> organize-file-size: "";
     in-out property <int> organize-total-pages: 0;
+    in-out property <int> organize-preview-page: 1;
+    in-out property <image> organize-preview-image;
+    in-out property <bool> organize-has-preview: false;
+    in-out property <bool> organize-is-dragging: false;
+    in-out property <string> organize-page-info: "";
+    in-out property <bool> organize-is-modified: false;
 
     // State Tab Kompres PDF
     in-out property <string> compress-file-name: "";
+    in-out property <string> compress-file-path: "";
+    in-out property <string> compress-file-size: "";
+    in-out property <int> compress-total-pages: 0;
+    in-out property <int> compress-preview-page: 1;
+    in-out property <image> compress-preview-image;
+    in-out property <bool> compress-has-preview: false;
+    in-out property <bool> compress-is-dragging: false;
     in-out property <string> compress-level: "standard";
+
+    // State Tab Pengaturan (Settings)
+    in-out property <string> setting-theme <=> Theme.current;
+    in-out property <string> setting-language <=> I18n.locale;
+    in-out property <string> setting-render-dpi: "180";
+    in-out property <bool> setting-auto-compress: true;
+    in-out property <string> setting-default-save-dir: "";
+    in-out property <string> setting-prefix-name: "RSHGW_";
+    in-out property <bool> setting-notify-toast: true;
+    in-out property <bool> setting-notify-sound: true;
+
+    // State Tab Tentang Aplikasi (About)
+    in property <string> about-app-name: "RSHGW PDF Studio";
+    in property <string> about-app-version: "v0.2.0";
+    in property <string> about-app-build: "2026.11-RustSlint";
+    in property <string> about-system-info: "Windows 64-bit | Rust 1.84+ | GPU FemtoVG Engine";
 
     // Callbacks Read & Edit
     callback open-edit-pdf();
@@ -108,13 +150,39 @@ export component AppWindow inherits Window {
     // Callbacks Tab Lain
     callback split-pick-file();
     callback split-change-page(int);
+    callback split-preset-range(string);
     callback handle-split();
     callback export-pick-file();
+    callback export-pick-folder();
+    callback export-change-page(int);
+    callback handle-export-word();
+    callback handle-export-images();
     callback handle-export();
     callback organize-pick-file();
+    callback organize-change-page(int);
+    callback organize-move-backward();
+    callback organize-move-forward();
+    callback organize-move-first();
+    callback organize-move-last();
+    callback organize-rotate-current(int);
+    callback organize-delete-current();
+    callback organize-rotate-all(int);
+    callback organize-reverse-all();
+    callback organize-reset();
     callback handle-organize();
     callback compress-pick-file();
+    callback compress-change-page(int);
     callback handle-compress();
+
+    // Callbacks Pengaturan & Tentang
+    callback setting-choose-default-dir();
+    callback setting-save();
+    callback setting-reset-defaults();
+    callback setting-theme-changed(string);
+    callback setting-language-changed(string);
+    callback about-check-update();
+    callback about-copy-sysinfo();
+    callback about-open-docs();
 
     VerticalLayout {
         width: 100%;
@@ -122,10 +190,10 @@ export component AppWindow inherits Window {
         padding: 0px;
         spacing: 0px;
 
-        // 1. Top Crimson Signature Header (Merah PDF Studio Khas & Elegan)
+        // 1. Top Signature Header (Gradasi Mengikuti Tema Aktif)
         Rectangle {
             height: 52px;
-            background: #DC2626;
+            background: Theme.header-gradient;
 
             HorizontalLayout {
                 padding-left: 20px;
@@ -152,7 +220,7 @@ export component AppWindow inherits Window {
                                 width: 100%;
                                 height: 100%;
                                 text: "PDF";
-                                color: #DC2626;
+                                color: Theme.primary;
                                 font-size: 12px;
                                 font-weight: 900;
                                 horizontal-alignment: center;
@@ -174,7 +242,7 @@ export component AppWindow inherits Window {
 
                         Text {
                             text: "Native Rust GPU-Accelerated PDF Utility Suite";
-                            color: #fecaca;
+                            color: Theme.header-subtitle;
                             font-size: 11px;
                             font-weight: 400;
                         }
@@ -186,7 +254,7 @@ export component AppWindow inherits Window {
                     alignment: center;
                     Text {
                         text: "v0.2.0 Slint";
-                        color: #fecaca;
+                        color: Theme.header-subtitle;
                         font-size: 11.5px;
                         font-weight: 500;
                     }
@@ -207,61 +275,82 @@ export component AppWindow inherits Window {
                 background: #e2e8f0;
             }
 
-            HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 20px;
-                padding-top: 0px;
-                padding-bottom: 0px;
-                spacing: 6px;
-                alignment: start;
+            Flickable {
+                width: 100%;
+                height: 100%;
+                interactive: true;
 
-                NavTabButton {
-                    label: "Read & Edit";
-                    icon-path: "M12 20h9 M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z";
-                    is-active: root.active-tab == "read_edit";
-                    clicked => { root.active-tab = "read_edit"; }
-                }
+                HorizontalLayout {
+                    min-width: 0px;
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    padding-top: 0px;
+                    padding-bottom: 0px;
+                    spacing: 4px;
+                    alignment: start;
 
-                NavTabButton {
-                    label: "Gabung PDF";
-                    icon-path: "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
-                    is-active: root.active-tab == "gabung";
-                    clicked => { root.active-tab = "gabung"; }
-                }
+                    NavTabButton {
+                        label: I18n.tab-read-edit;
+                        icon-path: "M12 20h9 M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z";
+                        is-active: root.active-tab == "read_edit";
+                        clicked => { root.active-tab = "read_edit"; }
+                    }
 
-                NavTabButton {
-                    label: "Konversi ke PDF";
-                    icon-path: "M8 4L3 9l5 5 M3 9h18 M16 20l5-5-5-5 M21 15H3";
-                    is-active: root.active-tab == "convert";
-                    clicked => { root.active-tab = "convert"; }
-                }
+                    NavTabButton {
+                        label: I18n.tab-merge;
+                        icon-path: "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
+                        is-active: root.active-tab == "gabung";
+                        clicked => { root.active-tab = "gabung"; }
+                    }
 
-                NavTabButton {
-                    label: "Pisah / Split";
-                    icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
-                    is-active: root.active-tab == "splitter";
-                    clicked => { root.active-tab = "splitter"; }
-                }
+                    NavTabButton {
+                        label: I18n.tab-convert;
+                        icon-path: "M8 4L3 9l5 5 M3 9h18 M16 20l5-5-5-5 M21 15H3";
+                        is-active: root.active-tab == "convert";
+                        clicked => { root.active-tab = "convert"; }
+                    }
 
-                NavTabButton {
-                    label: "PDF ke Word & Foto";
-                    icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M11 15l3-3-3-3 M8 12h6";
-                    is-active: root.active-tab == "pdf_to_office";
-                    clicked => { root.active-tab = "pdf_to_office"; }
-                }
+                    NavTabButton {
+                        label: I18n.tab-split;
+                        icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
+                        is-active: root.active-tab == "splitter";
+                        clicked => { root.active-tab = "splitter"; }
+                    }
 
-                NavTabButton {
-                    label: "Organize PDF";
-                    icon-path: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
-                    is-active: root.active-tab == "organize";
-                    clicked => { root.active-tab = "organize"; }
-                }
+                    NavTabButton {
+                        label: I18n.tab-export;
+                        icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M11 15l3-3-3-3 M8 12h6";
+                        is-active: root.active-tab == "pdf_to_office";
+                        clicked => { root.active-tab = "pdf_to_office"; }
+                    }
 
-                NavTabButton {
-                    label: "Kompres PDF";
-                    icon-path: "M4 14h6v6 M20 10h-6V4 M14 10l7-7 M3 21l7-7";
-                    is-active: root.active-tab == "kompresor";
-                    clicked => { root.active-tab = "kompresor"; }
+                    NavTabButton {
+                        label: I18n.tab-organize;
+                        icon-path: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z";
+                        is-active: root.active-tab == "organize";
+                        clicked => { root.active-tab = "organize"; }
+                    }
+
+                    NavTabButton {
+                        label: I18n.tab-compress;
+                        icon-path: "M4 14h6v6 M20 10h-6V4 M14 10l7-7 M3 21l7-7";
+                        is-active: root.active-tab == "kompresor";
+                        clicked => { root.active-tab = "kompresor"; }
+                    }
+
+                    NavTabButton {
+                        label: I18n.tab-settings;
+                        icon-path: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z";
+                        is-active: root.active-tab == "settings";
+                        clicked => { root.active-tab = "settings"; }
+                    }
+
+                    NavTabButton {
+                        label: I18n.tab-about;
+                        icon-path: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z";
+                        is-active: root.active-tab == "about";
+                        clicked => { root.active-tab = "about"; }
+                    }
                 }
             }
         }
@@ -339,39 +428,108 @@ export component AppWindow inherits Window {
                 split-preview-page <=> root.split-preview-page;
                 split-preview-image: root.split-preview-image;
                 split-has-preview: root.split-has-preview;
+                split-is-dragging: root.split-is-dragging;
                 split-mode <=> root.split-mode;
                 split-range <=> root.split-range;
                 is-processing: root.is-processing;
                 split-pick-file => { root.split-pick-file(); }
                 split-change-page(p) => { root.split-change-page(p); }
+                split-preset-range(p) => { root.split-preset-range(p); }
                 handle-split => { root.handle-split(); }
             }
 
             TabExport {
                 visible: root.active-tab == "pdf_to_office";
                 export-file-name: root.export-file-name;
+                export-file-path: root.export-file-path;
+                export-file-size: root.export-file-size;
+                export-total-pages: root.export-total-pages;
+                export-preview-page <=> root.export-preview-page;
+                export-preview-image: root.export-preview-image;
+                export-has-preview: root.export-has-preview;
+                export-is-dragging: root.export-is-dragging;
                 export-mode <=> root.export-mode;
+                export-image-format <=> root.export-image-format;
                 is-processing: root.is-processing;
                 export-pick-file => { root.export-pick-file(); }
+                export-pick-folder => { root.export-pick-folder(); }
+                export-change-page(p) => { root.export-change-page(p); }
+                handle-export-word => { root.handle-export-word(); }
+                handle-export-images => { root.handle-export-images(); }
                 handle-export => { root.handle-export(); }
             }
 
             TabOrganize {
                 visible: root.active-tab == "organize";
                 organize-file-name: root.organize-file-name;
+                organize-file-path: root.organize-file-path;
+                organize-file-size: root.organize-file-size;
                 organize-total-pages: root.organize-total-pages;
+                organize-preview-page <=> root.organize-preview-page;
+                organize-preview-image: root.organize-preview-image;
+                organize-has-preview: root.organize-has-preview;
+                organize-is-dragging: root.organize-is-dragging;
+                organize-page-info: root.organize-page-info;
+                organize-is-modified: root.organize-is-modified;
                 is-processing: root.is-processing;
                 organize-pick-file => { root.organize-pick-file(); }
+                organize-change-page(p) => { root.organize-change-page(p); }
+                organize-move-backward => { root.organize-move-backward(); }
+                organize-move-forward => { root.organize-move-forward(); }
+                organize-move-first => { root.organize-move-first(); }
+                organize-move-last => { root.organize-move-last(); }
+                organize-rotate-current(deg) => { root.organize-rotate-current(deg); }
+                organize-delete-current => { root.organize-delete-current(); }
+                organize-rotate-all(deg) => { root.organize-rotate-all(deg); }
+                organize-reverse-all => { root.organize-reverse-all(); }
+                organize-reset => { root.organize-reset(); }
                 handle-organize => { root.handle-organize(); }
             }
 
             TabCompress {
                 visible: root.active-tab == "kompresor";
                 compress-file-name: root.compress-file-name;
+                compress-file-path: root.compress-file-path;
+                compress-file-size: root.compress-file-size;
+                compress-total-pages: root.compress-total-pages;
+                compress-preview-page <=> root.compress-preview-page;
+                compress-preview-image: root.compress-preview-image;
+                compress-has-preview: root.compress-has-preview;
+                compress-is-dragging: root.compress-is-dragging;
                 compress-level <=> root.compress-level;
                 is-processing: root.is-processing;
                 compress-pick-file => { root.compress-pick-file(); }
+                compress-change-page(p) => { root.compress-change-page(p); }
                 handle-compress => { root.handle-compress(); }
+            }
+
+            TabSettings {
+                visible: root.active-tab == "settings";
+                setting-theme <=> root.setting-theme;
+                setting-language <=> root.setting-language;
+                setting-render-dpi <=> root.setting-render-dpi;
+                setting-auto-compress <=> root.setting-auto-compress;
+                setting-default-save-dir <=> root.setting-default-save-dir;
+                setting-prefix-name <=> root.setting-prefix-name;
+                setting-notify-toast <=> root.setting-notify-toast;
+                setting-notify-sound <=> root.setting-notify-sound;
+                is-processing: root.is-processing;
+                setting-choose-default-dir => { root.setting-choose-default-dir(); }
+                setting-save => { root.setting-save(); }
+                setting-reset-defaults => { root.setting-reset-defaults(); }
+                setting-theme-changed(th) => { root.setting-theme-changed(th); }
+                setting-language-changed(lang) => { root.setting-language-changed(lang); }
+            }
+
+            TabAbout {
+                visible: root.active-tab == "about";
+                about-app-name: root.about-app-name;
+                about-app-version: root.about-app-version;
+                about-app-build: root.about-app-build;
+                about-system-info: root.about-system-info;
+                about-check-update => { root.about-check-update(); }
+                about-copy-sysinfo => { root.about-copy-sysinfo(); }
+                about-open-docs => { root.about-open-docs(); }
             }
         }
 
@@ -395,11 +553,11 @@ export component AppWindow inherits Window {
                             width: 8px;
                             height: 8px;
                             border-radius: 4px;
-                            background: root.is-success ? #16a34a : (root.is-processing ? #eab308 : #DC2626);
+                            background: root.is-success ? #16a34a : (root.is-processing ? #eab308 : Theme.primary);
                         }
                     }
                     Text {
-                        text: root.is-success ? root.status-msg : "Status: " + root.status-msg;
+                        text: root.is-success ? root.status-msg : I18n.status-label + root.status-msg;
                         color: root.is-success ? #15803d : #475569;
                         font-weight: root.is-success ? 600 : 400;
                         font-size: 12px;

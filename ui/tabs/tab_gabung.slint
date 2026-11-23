@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { FileItem, RibbonButton, SquareIconButton, ActionIconButton, CheckboxItem } from "../components/widgets.slint";
+import { FileItem, RibbonButton, ActionIconButton, CheckboxItem, Theme, I18n } from "../components/widgets.slint";
 
 export component TabGabung inherits VerticalLayout {
     in property <[FileItem]> file-list: [];
@@ -25,14 +25,14 @@ export component TabGabung inherits VerticalLayout {
         height: 22px;
         alignment: space-between;
         Text {
-            text: "Daftar Antrean Dokumen PDF";
+            text: I18n.is-en ? "PDF Document Queue List" : "Daftar Antrean Dokumen PDF";
             color: #0f172a;
             font-size: 15px;
             font-weight: 700;
             vertical-alignment: center;
         }
         Text {
-            text: root.file-list.length + " file dipilih";
+            text: root.file-list.length + (I18n.is-en ? " files selected" : " file dipilih");
             color: #64748b;
             font-size: 13px;
             vertical-alignment: center;
@@ -43,9 +43,9 @@ export component TabGabung inherits VerticalLayout {
     Rectangle {
         vertical-stretch: 1;
         min-height: 160px;
-        background: root.is-dragging ? #fef2f2 : #ffffff;
+        background: root.is-dragging ? Theme.soft-bg : #ffffff;
         border-width: root.is-dragging ? 2px : 1px;
-        border-color: root.is-dragging ? #DC2626 : #cbd5e1;
+        border-color: root.is-dragging ? Theme.primary : #cbd5e1;
         border-radius: 10px;
         clip: true;
 
@@ -61,22 +61,22 @@ export component TabGabung inherits VerticalLayout {
                 x: (parent.width - self.width) / 2;
                 viewbox-width: 24;
                 viewbox-height: 24;
-                stroke: root.is-dragging ? #DC2626 : #94a3b8;
+                stroke: root.is-dragging ? Theme.primary : #94a3b8;
                 stroke-width: 1.8px;
                 commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
             }
 
             Text {
                 text: root.is-dragging
-                    ? "Lepaskan file atau folder PDF di sini..."
-                    : "Tarik & Lepas (Drag & Drop) file atau folder PDF ke jendela ini";
-                color: root.is-dragging ? #DC2626 : #334155;
+                    ? I18n.merge-overlay
+                    : I18n.merge-drop-title;
+                color: root.is-dragging ? Theme.primary : #334155;
                 font-size: 14.5px;
                 font-weight: 700;
                 horizontal-alignment: center;
             }
             Text {
-                text: "Atau gunakan tombol [+] Tambah File / [Pilih Folder] di bagian bawah.";
+                text: I18n.merge-drop-sub;
                 color: #64748b;
                 font-size: 13px;
                 horizontal-alignment: center;
@@ -98,9 +98,9 @@ export component TabGabung inherits VerticalLayout {
                     width: parent.width - 20px;
                     height: 38px;
                     border-radius: 8px;
-                    background: root.selected-idx == idx ? #fef2f2 : (row-touch.has-hover ? #f8fafc : #ffffff);
+                    background: root.selected-idx == idx ? Theme.soft-bg : (row-touch.has-hover ? #f8fafc : #ffffff);
                     border-width: 1px;
-                    border-color: root.selected-idx == idx ? #DC2626 : #e2e8f0;
+                    border-color: root.selected-idx == idx ? Theme.primary : #e2e8f0;
 
                     row-touch := TouchArea {
                         mouse-cursor: pointer;
@@ -118,10 +118,10 @@ export component TabGabung inherits VerticalLayout {
                                 width: 24px;
                                 height: 22px;
                                 border-radius: 6px;
-                                background: #fee2e2;
+                                background: Theme.badge-bg;
                                 Text {
                                     text: (idx + 1);
-                                    color: #b91c1c;
+                                    color: Theme.badge-text;
                                     font-weight: 700;
                                     font-size: 11px;
                                     horizontal-alignment: center;
@@ -159,7 +159,7 @@ export component TabGabung inherits VerticalLayout {
             height: 100%;
             background: #ffffffea;
             border-width: 2px;
-            border-color: #DC2626;
+            border-color: Theme.primary;
             border-radius: 10px;
 
             VerticalLayout {
@@ -172,14 +172,14 @@ export component TabGabung inherits VerticalLayout {
                     x: (parent.width - self.width) / 2;
                     viewbox-width: 24;
                     viewbox-height: 24;
-                    stroke: #DC2626;
+                    stroke: Theme.primary;
                     stroke-width: 2px;
                     commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
                 }
 
                 Text {
                     text: "Lepaskan file atau folder PDF untuk menambah ke antrean...";
-                    color: #DC2626;
+                    color: Theme.primary;
                     font-size: 15px;
                     font-weight: 700;
                     horizontal-alignment: center;
@@ -196,21 +196,23 @@ export component TabGabung inherits VerticalLayout {
             alignment: space-between;
             height: 38px;
 
-            // Tombol Kiri: [+] Merah & [Pilih Folder]
+            // Tombol Kiri: [Tambah File] Merah & [Pilih Folder]
             HorizontalLayout {
                 spacing: 10px;
 
-                SquareIconButton {
-                    label: "+";
+                RibbonButton {
+                    label: I18n.add-files;
+                    icon-path: "M12 5v14M5 12h14";
                     primary: true;
-                    btn-size: 38px;
+                    min-btn-width: 125px;
+                    btn-height: 38px;
                     clicked => { root.add-files(); }
                 }
 
                 RibbonButton {
-                    label: "Pilih Folder";
+                    label: I18n.choose-folder;
                     icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
-                    min-btn-width: 120px;
+                    min-btn-width: 125px;
                     btn-height: 38px;
                     clicked => { root.add-folder(); }
                 }
@@ -240,7 +242,7 @@ export component TabGabung inherits VerticalLayout {
                 }
 
                 RibbonButton {
-                    label: "Bersihkan";
+                    label: I18n.clear-all;
                     icon-path: "M4 6h16M4 12h16M4 18h16";
                     min-btn-width: 105px;
                     btn-height: 38px;
@@ -272,14 +274,14 @@ export component TabGabung inherits VerticalLayout {
                         CheckboxItem {
                             checked <=> root.auto-compress;
                             icon-type: "compress";
-                            text: "Kompres file PDF otomatis setelah digabungkan";
+                            text: I18n.merge-opt-compress;
                         }
                     }
                 }
             }
 
             RibbonButton {
-                label: root.is-processing ? "Memproses..." : "Simpan & Gabungkan";
+                label: root.is-processing ? I18n.merge-btn-processing : I18n.merge-btn-run;
                 icon-path: "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
                 primary: true;
                 min-btn-width: 210px;

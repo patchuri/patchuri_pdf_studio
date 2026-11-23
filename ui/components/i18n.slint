@@ -1,0 +1,156 @@
+export global I18n {
+    in-out property <string> locale: "id"; // "id" atau "en"
+
+    out property <bool> is-en: locale == "en";
+
+    // ================= TOP NAV TABS =================
+    out property <string> tab-read-edit: "Read & Edit";
+    out property <string> tab-merge: is-en ? "Merge PDF" : "Gabung PDF";
+    out property <string> tab-convert: is-en ? "Convert to PDF" : "Konversi ke PDF";
+    out property <string> tab-split: is-en ? "Split PDF" : "Pisah / Split";
+    out property <string> tab-export: is-en ? "PDF to Word & Images" : "PDF ke Word & Foto";
+    out property <string> tab-organize: is-en ? "Organize PDF" : "Organize PDF";
+    out property <string> tab-compress: is-en ? "Compress PDF" : "Kompres PDF";
+    out property <string> tab-settings: is-en ? "Settings" : "Pengaturan";
+    out property <string> tab-about: is-en ? "About" : "Tentang";
+
+    // ================= COMMON / SHARED =================
+    out property <string> choose-file: is-en ? "Choose File" : "Pilih File";
+    out property <string> choose-folder: is-en ? "Choose Folder" : "Pilih Folder";
+    out property <string> change-file: is-en ? "Change File" : "Ganti File";
+    out property <string> add-files: is-en ? "Add Files" : "Tambah File";
+    out property <string> clear-all: is-en ? "Clear All" : "Bersihkan";
+    out property <string> pages-suffix: is-en ? " Pages" : " Halaman";
+    out property <string> page-prefix: is-en ? "Page " : "Hal. ";
+    out property <string> doc-preview-title: is-en ? "Document Preview:" : "Pratinjau Dokumen:";
+    out property <string> drop-title: is-en ? "Drag & Drop PDF File Here" : "Tarik & Lepas (Drag & Drop) File PDF ke Sini";
+    out property <string> drop-subtitle: is-en ? "or click anywhere in this area to select file" : "atau klik di mana saja pada kotak ini untuk memilih berkas";
+    out property <string> drop-release: is-en ? "Release PDF file here..." : "Lepaskan file PDF di sini...";
+    out property <string> drop-supported: is-en ? "Supported format: PDF Document (.pdf)" : "Format didukung: Dokumen PDF (.pdf)";
+    out property <string> select-file-placeholder: is-en ? "Click here or drag PDF file to choose..." : "Klik di sini atau seret file PDF ke jendela untuk memilih...";
+    out property <string> not-selected: is-en ? "(Not selected)" : "(Belum dipilih)";
+    out property <string> file-label: is-en ? "File:" : "File:";
+    out property <string> size-label: is-en ? "Size:" : "Ukuran:";
+    out property <string> total-pages-label: is-en ? "Total Pages:" : "Total Halaman:";
+    out property <string> status-label: is-en ? "Status: " : "Status: ";
+    out property <string> ready-msg: is-en ? "Ready. Select an action or open a document." : "Siap. Silakan pilih berkas atau menu aksi.";
+    out property <string> processing: is-en ? "Processing..." : "Memproses...";
+
+    // ================= TAB PISAH / SPLIT =================
+    out property <string> split-source-title: is-en ? "1. Source PDF Document" : "1. Dokumen PDF Sumber";
+    out property <string> split-options-title: is-en ? "2. Extraction / Split Options" : "2. Opsi Ekstraksi / Pemisahan";
+    out property <string> split-mode-range-title: is-en ? "Extract Specific Pages (Into 1 New PDF)" : "Ekstrak Halaman Tertentu (Menjadi 1 PDF Baru)";
+    out property <string> split-mode-range-sub: is-en ? "Extract custom page ranges such as 1-5, 8, 11-15 into a single new document." : "Ambil halaman tertentu saja misal 1-5, 8, 11-15 menjadi satu file dokumen baru.";
+    out property <string> split-mode-all-title: is-en ? "Split All Pages (Each page into a separate PDF)" : "Pecah Semua Halaman (Setiap halaman menjadi file PDF terpisah)";
+    out property <string> split-mode-all-sub: is-en ? "Generate individual single-page PDF files for every page in the document." : "Membuat file PDF mandiri 1-halaman untuk setiap lembar dokumen.";
+    out property <string> split-range-label: is-en ? "Page Numbers / Ranges:" : "Nomor / Rentang Halaman:";
+    out property <string> split-range-hint: is-en ? "Use hyphen (-) for ranges and comma (,) for specific pages. Examples: 1-5, 8, 10-12" : "Gunakan tanda strip (-) untuk rentang dan koma (,) untuk halaman acak. Contoh: 1-5, 8, 10-12";
+    out property <string> split-summary-title: is-en ? "Split Summary" : "Ringkasan Pemisahan";
+    out property <string> split-target-result: is-en ? "Target Output:" : "Target Hasil:";
+    out property <string> split-btn-run: is-en ? "Extract / Split PDF" : "Ekstrak / Pisahkan PDF";
+    out property <string> split-btn-processing: is-en ? "Processing Split..." : "Memproses Pemisahan...";
+
+    // ================= TAB ORGANIZE =================
+    out property <string> org-source-title: is-en ? "1. Source PDF Document to Organize" : "1. Dokumen PDF Sumber untuk Diorganisir";
+    out property <string> org-options-title: is-en ? "2. Page Arrangement Options" : "2. Opsi Tata Ulang Dokumen";
+    out property <string> org-rot-cw-title: is-en ? "Rotate All Pages +90° (Clockwise)" : "Putar Seluruh Halaman +90° (Searah Jarum Jam)";
+    out property <string> org-rot-cw-sub: is-en ? "Rotate orientation of all pages to portrait / landscape." : "Memutar orientasi semua halaman miring ke posisi tegak portrait/landscape.";
+    out property <string> org-rot-ccw-title: is-en ? "Rotate All Pages -90° (Counter-Clockwise)" : "Putar Seluruh Halaman -90° (Berlawanan Jarum Jam)";
+    out property <string> org-rot-ccw-sub: is-en ? "Correct orientation counter-clockwise for all document pages." : "Koreksi orientasi berlawanan jarum jam untuk seluruh lembar dokumen.";
+    out property <string> org-reverse-title: is-en ? "Reverse Page Order (Last to First)" : "Balik Urutan Halaman (Reverse Order)";
+    out property <string> org-reverse-sub: is-en ? "Rearrange document sequence from last page to first page." : "Menyusun ulang urutan dokumen dari halaman terakhir menjadi halaman pertama.";
+    out property <string> org-summary-title: is-en ? "Organization Summary" : "Ringkasan Hasil Tata Ulang";
+    out property <string> org-status-label: is-en ? "Sequence Status:" : "Status Urutan:";
+    out property <string> org-status-modified: is-en ? "Rearranged / Modified" : "Telah Disusun / Dimodifikasi";
+    out property <string> org-status-original: is-en ? "Original File Order" : "Sesuai Urutan Berkas Asli";
+    out property <string> org-active-op: is-en ? "Active Operation:" : "Operasi Aktif:";
+    out property <string> org-btn-save: is-en ? "Save Document Order" : "Simpan Urutan Dokumen";
+
+    // ================= TAB KOMPRES =================
+    out property <string> comp-source-title: is-en ? "1. Source PDF Document to Compress" : "1. Dokumen PDF Sumber untuk Dikompres";
+    out property <string> comp-options-title: is-en ? "2. Compression Level Options" : "2. Opsi Tingkat Kompresi";
+    out property <string> comp-standard-title: is-en ? "Standard Compression (Recommended)" : "Kompresi Standar (Disarankan)";
+    out property <string> comp-standard-sub: is-en ? "Lossless stream compression. Sharp text & image quality, file size reduced ~50% - 70%." : "Pemadatan stream lossless. Teks & gambar tetap tajam, ukuran berkurang ~50% - 70%.";
+    out property <string> comp-extreme-title: is-en ? "Maximum Compression (Ultra Web / Email)" : "Kompresi Maksimal (Ultra Web / Email)";
+    out property <string> comp-extreme-sub: is-en ? "Maximum byte optimization for email attachments and web upload speed." : "Optimasi byte maksimal untuk lampiran email dan kecepatan upload web.";
+    out property <string> comp-summary-title: is-en ? "Compression Estimate" : "Estimasi Pengurangan Ukuran";
+    out property <string> comp-est-ratio: is-en ? "Estimated Reduction:" : "Estimasi Hemat:";
+    out property <string> comp-btn-run: is-en ? "Compress PDF" : "Kompres PDF";
+
+    // ================= TAB EXPORT =================
+    out property <string> exp-source-title: is-en ? "Source PDF File / Folder & Preview" : "Pilih File / Folder PDF Sumber & Preview";
+    out property <string> exp-options-title: is-en ? "Document Export Options" : "Opsi Ekspor Dokumen";
+    out property <string> exp-word-title: is-en ? "Convert to Microsoft Word (.docx)" : "Konversi ke Microsoft Word (.docx)";
+    out property <string> exp-word-sub: is-en ? "Convert PDF into editable Microsoft Word document with local output directory." : "Konversi PDF ke Word dengan memilih folder penyimpanan lokal.";
+    out property <string> exp-word-btn: is-en ? "Start Word Conversion" : "Mulai Konversi ke Word";
+    out property <string> exp-img-title: is-en ? "Extract to Image Files" : "Ekstrak ke Berkas Gambar";
+    out property <string> exp-img-sub: is-en ? "Extract every page into sharp image files (DPI 150)." : "Mengekstrak tiap halaman menjadi format gambar tajam (DPI 150).";
+    out property <string> exp-format-label: is-en ? "Format:" : "Format:";
+    out property <string> exp-img-btn: is-en ? "Extract to Images" : "Ekstrak ke Gambar";
+
+    // ================= TAB GABUNG =================
+    out property <string> merge-drop-title: is-en ? "Drag & drop PDF files or folders into this window" : "Tarik & Lepas (Drag & Drop) file atau folder PDF ke jendela ini";
+    out property <string> merge-drop-sub: is-en ? "Or use the [Add Files] / [Choose Folder] buttons below." : "Atau gunakan tombol [Tambah File] / [Pilih Folder] di bagian bawah.";
+    out property <string> merge-overlay: is-en ? "Release PDF files or folders to add to merge queue..." : "Lepaskan file atau folder PDF untuk menambah ke antrean...";
+    out property <string> merge-btn-run: is-en ? "Merge All PDFs" : "Gabung Semua PDF";
+    out property <string> merge-btn-processing: is-en ? "Merging PDFs..." : "Menggabungkan PDF...";
+    out property <string> merge-opt-compress: is-en ? "Automatic FlateDecode stream compression for merged document" : "Kompresi stream FlateDecode otomatis saat penggabungan";
+
+    // ================= TAB CONVERT =================
+    out property <string> conv-drop-title: is-en ? "Drag & drop files or folders into this window" : "Tarik & Lepas (Drag & Drop) file atau folder ke jendela ini";
+    out property <string> conv-drop-sub: is-en ? "Supports Word, Excel, PowerPoint, JPG, PNG, WEBP, BMP" : "Mendukung Word, Excel, PowerPoint, JPG, PNG, WEBP, BMP";
+    out property <string> conv-overlay: is-en ? "Release files or folders to add to conversion queue..." : "Lepaskan file atau folder untuk menambah ke antrean konversi...";
+    out property <string> conv-opt-merge: is-en ? "Merge all converted files into 1 final PDF" : "Gabungkan semua berkas konversi menjadi 1 PDF akhir";
+    out property <string> conv-opt-compress: is-en ? "Automatic stream compression" : "Kompresi stream otomatis";
+    out property <string> conv-btn-run: is-en ? "Start Conversion to PDF" : "Mulai Konversi ke PDF";
+
+    // ================= TAB READ & EDIT =================
+    out property <string> re-open-file: is-en ? "Open PDF File" : "Buka Berkas PDF";
+    out property <string> re-page-tools: is-en ? "Page Operations" : "Operasi Halaman";
+    out property <string> re-rot-left: is-en ? "Rotate Left (-90°)" : "Putar Kiri (-90°)";
+    out property <string> re-rot-right: is-en ? "Rotate Right (+90°)" : "Putar Kanan (+90°)";
+    out property <string> re-delete-page: is-en ? "Delete Page" : "Hapus Halaman";
+    out property <string> re-watermark-title: is-en ? "Text Watermark" : "Watermark Teks";
+    out property <string> re-watermark-apply: is-en ? "Apply Watermark" : "Terapkan Watermark";
+    out property <string> re-save-pdf: is-en ? "Save Edited PDF" : "Simpan Berkas PDF";
+
+    // ================= TAB SETTINGS =================
+    out property <string> set-header-title: is-en ? "RSHGW PDF Studio Settings & Preferences" : "Pengaturan & Preferensi RSHGW PDF Studio";
+    out property <string> set-header-sub: is-en ? "Customize visual theme, language, PDFium render quality, and system notifications." : "Sesuaikan tema tampilan, bahasa antarmuka, kualitas render PDFium, serta preferensi penyimpanan dan notifikasi sistem.";
+    out property <string> set-theme-title: is-en ? "1. Visual Theme & Style" : "1. Tampilan & Tema Visual Studio";
+    out property <string> set-theme-sub: is-en ? "Choose primary visual style for the application interface:" : "Pilih gaya visual antarmuka utama aplikasi:";
+    out property <string> set-theme-crimson-title: is-en ? "Signature Crimson Red (Default)" : "Signature Crimson Red (Bawaan)";
+    out property <string> set-theme-crimson-sub: is-en ? "Official studio red gradient with optimal contrast and sharp accents." : "Tema merah gradasi studio resmi dengan kontras optimal dan aksen tajam.";
+    out property <string> set-theme-charcoal-title: is-en ? "Modern Charcoal Slate" : "Modern Charcoal Slate";
+    out property <string> set-theme-charcoal-sub: is-en ? "Sleek dark gray slate aesthetic comfortable for extended usage." : "Nuansa abu-abu gelap elegan yang nyaman untuk penggunaan jangka panjang.";
+    out property <string> set-theme-light-title: is-en ? "Clean Minimalist Light" : "Clean Minimalist Light";
+    out property <string> set-theme-light-sub: is-en ? "Clean minimalist light theme with precision boundaries and royal blue accents." : "Tema putih bersih minimalis dengan batas garis presisi bernuansa sejuk.";
+    out property <string> set-lang-title: is-en ? "2. Interface Language" : "2. Bahasa Antarmuka (Language)";
+    out property <string> set-lang-sub: is-en ? "Language used across all menus, buttons, status messages, and instructions:" : "Bahasa yang digunakan untuk menu, tombol, pesan, dan instruksi:";
+    out property <string> set-lang-id-title: is-en ? "Bahasa Indonesia (Default)" : "Bahasa Indonesia (Standar)";
+    out property <string> set-lang-id-sub: is-en ? "Entire studio interface, system notifications, and instructions in Indonesian." : "Seluruh antarmuka, notifikasi sistem, dan instruksi dalam Bahasa Indonesia.";
+    out property <string> set-lang-en-title: is-en ? "English (United States)" : "English (United States)";
+    out property <string> set-lang-en-sub: is-en ? "Complete English studio UI, status messages, alerts, and tooltips." : "Complete English studio UI, status messages, alerts, and tooltips.";
+    out property <string> set-perf-title: is-en ? "3. PDFium Engine & Preview Quality" : "3. Kinerja Mesin & Kualitas Pratinjau";
+    out property <string> set-perf-sub: is-en ? "Configure native PDFium rasterizer DPI resolution:" : "Resolusi DPI rasterizer PDFium saat menghasilkan pratinjau halaman:";
+    out property <string> set-perf-compress: is-en ? "Automatic FlateDecode stream compression when saving PDFs" : "Kompresi stream FlateDecode otomatis saat menyimpan PDF";
+    out property <string> set-perf-rayon: is-en ? "Rayon Multi-Threading Data Parallelism (CPU/GPU acceleration active)" : "Multi-Threading Rayon Data Parallelism (Akselerasi CPU/GPU Aktif)";
+    out property <string> set-dir-title: is-en ? "4. Storage Directories & Windows Notifications" : "4. Direktori & Notifikasi Windows";
+    out property <string> set-dir-label: is-en ? "Default Save Folder (Optional):" : "Folder Simpanan Default (Opsional):";
+    out property <string> set-dir-placeholder: is-en ? "Same directory as source PDF" : "Sama dengan folder dokumen asal PDF";
+    out property <string> set-dir-browse: is-en ? "Browse..." : "Cari Folder...";
+    out property <string> set-toast-label: is-en ? "Show Windows Desktop Toast Notification upon completion" : "Tampilkan Windows Desktop Toast Notification saat proses selesai";
+    out property <string> set-sound-label: is-en ? "Play Windows system audio chime when tasks complete" : "Bunyikan notifikasi audio sistem Windows saat tugas selesai";
+    out property <string> set-btn-reset: is-en ? "⟲ Reset to Factory Defaults" : "⟲ Pulihkan Pengaturan Standar";
+    out property <string> set-btn-save: is-en ? "💾 Save Preferences" : "💾 Simpan Preferensi";
+
+    // ================= TAB ABOUT =================
+    out property <string> about-hero-desc: is-en
+        ? "High-performance modern PDF manipulation software built 100% in pure Rust. All processing executes 100% locally on your computer with zero cloud dependencies and maximum privacy."
+        : "Perangkat lunak manipulasi berkas PDF modern berkecepatan tinggi yang dibangun 100% menggunakan bahasa Rust murni. Seluruh pemrosesan dilakukan secara offline pada komputer Anda tanpa ketergantungan cloud.";
+    out property <string> about-features-title: is-en ? "Studio Core Capabilities & Modules" : "Fitur & Kapabilitas Utama Studio";
+    out property <string> about-specs-title: is-en ? "Technology Stack & Architecture" : "Spesifikasi Teknis & Lisensi";
+    out property <string> about-btn-update: is-en ? "⟳ Check for Updates" : "⟳ Periksa Pembaruan";
+    out property <string> about-btn-sysinfo: is-en ? "📋 Copy System Info" : "📋 Salin Info Sistem";
+    out property <string> about-btn-docs: is-en ? "🌐 Open Documentation" : "🌐 Buka Dokumentasi";
+}

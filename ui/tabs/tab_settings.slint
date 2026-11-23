@@ -1,0 +1,440 @@
+import { RibbonButton, RadioOptionCard, CheckboxItem, StyledInput, PresetChip, Theme, I18n } from "../components/widgets.slint";
+
+export component TabSettings inherits Rectangle {
+    in-out property <string> setting-theme: "crimson";
+    in-out property <string> setting-language: "id";
+    in-out property <string> setting-render-dpi: "180";
+    in-out property <bool> setting-auto-compress: true;
+    in-out property <string> setting-default-save-dir: "";
+    in-out property <string> setting-prefix-name: "RSHGW_";
+    in-out property <bool> setting-notify-toast: true;
+    in-out property <bool> setting-notify-sound: true;
+    in property <bool> is-processing: false;
+
+    callback setting-choose-default-dir();
+    callback setting-save();
+    callback setting-reset-defaults();
+    callback setting-theme-changed(string);
+    callback setting-language-changed(string);
+
+    width: 100%;
+    height: 100%;
+    background: #f8fafc;
+
+    Flickable {
+        width: 100%;
+        height: 100%;
+        interactive: true;
+        content-height: settings-content.preferred-height;
+
+        settings-content := VerticalLayout {
+            padding: 24px;
+            spacing: 20px;
+
+            // ================= HEADER TAB PENGATURAN =================
+            Rectangle {
+                border-radius: 12px;
+                background: #ffffff;
+                border-width: 1px;
+                border-color: #e2e8f0;
+                drop-shadow-blur: 8px;
+                drop-shadow-color: #00000006;
+
+                HorizontalLayout {
+                    padding: 18px;
+                    spacing: 16px;
+                    alignment: start;
+
+                    VerticalLayout {
+                        alignment: center;
+                        width: 44px;
+
+                        Rectangle {
+                            width: 44px;
+                            height: 44px;
+                            border-radius: 10px;
+                            background: Theme.badge-bg;
+
+                            VerticalLayout {
+                                alignment: center;
+                                width: 22px;
+                                x: (parent.width - self.width) / 2;
+
+                                Path {
+                                    width: 22px;
+                                    height: 22px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: Theme.primary;
+                                    stroke-width: 2.0px;
+                                    commands: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z";
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 3px;
+
+                        Text {
+                            text: I18n.set-header-title;
+                            font-size: 16.5px;
+                            font-weight: 700;
+                            color: #0f172a;
+                        }
+
+                        Text {
+                            text: I18n.set-header-sub;
+                            font-size: 12.5px;
+                            color: #64748b;
+                        }
+                    }
+                }
+            }
+
+            // ================= GRID DUA KOLOM PENGATURAN =================
+            HorizontalLayout {
+                spacing: 20px;
+
+                // ---------- KOLOM KIRI: TEMA & BAHASA ----------
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 20px;
+
+                    // KARTU 1: TEMA VISUAL
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: I18n.set-theme-title;
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Text {
+                                text: I18n.set-theme-sub;
+                                font-size: 12px;
+                                color: #64748b;
+                            }
+
+                            RadioOptionCard {
+                                title: I18n.set-theme-crimson-title;
+                                subtitle: I18n.set-theme-crimson-sub;
+                                selected: root.setting-theme == "crimson";
+                                clicked => {
+                                    root.setting-theme = "crimson";
+                                    root.setting-theme-changed("crimson");
+                                }
+                            }
+
+                            RadioOptionCard {
+                                title: I18n.set-theme-charcoal-title;
+                                subtitle: I18n.set-theme-charcoal-sub;
+                                selected: root.setting-theme == "charcoal";
+                                clicked => {
+                                    root.setting-theme = "charcoal";
+                                    root.setting-theme-changed("charcoal");
+                                }
+                            }
+
+                            RadioOptionCard {
+                                title: I18n.set-theme-light-title;
+                                subtitle: I18n.set-theme-light-sub;
+                                selected: root.setting-theme == "light";
+                                clicked => {
+                                    root.setting-theme = "light";
+                                    root.setting-theme-changed("light");
+                                }
+                            }
+                        }
+                    }
+
+                    // KARTU 2: BAHASA ANTARMUKA
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: I18n.set-lang-title;
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Text {
+                                text: I18n.set-lang-sub;
+                                font-size: 12px;
+                                color: #64748b;
+                            }
+
+                            RadioOptionCard {
+                                title: I18n.set-lang-id-title;
+                                subtitle: I18n.set-lang-id-sub;
+                                selected: root.setting-language == "id";
+                                clicked => {
+                                    root.setting-language = "id";
+                                    root.setting-language-changed("id");
+                                }
+                            }
+
+                            RadioOptionCard {
+                                title: I18n.set-lang-en-title;
+                                subtitle: I18n.set-lang-en-sub;
+                                selected: root.setting-language == "en";
+                                clicked => {
+                                    root.setting-language = "en";
+                                    root.setting-language-changed("en");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---------- KOLOM KANAN: KINERJA & NOTIFIKASI ----------
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 20px;
+
+                    // KARTU 3: KINERJA MESIN & PRATINJAU
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: I18n.set-perf-title;
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Text {
+                                text: I18n.set-perf-sub;
+                                font-size: 12px;
+                                color: #64748b;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    height: 38px;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: root.setting-render-dpi == "120" ? Theme.primary : #cbd5e1;
+                                    background: root.setting-render-dpi == "120" ? Theme.soft-bg : #f8fafc;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.setting-render-dpi = "120"; }
+                                    }
+                                    Text {
+                                        text: "120 DPI (Cepat)";
+                                        color: root.setting-render-dpi == "120" ? Theme.primary : #334155;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    height: 38px;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: root.setting-render-dpi == "180" ? Theme.primary : #cbd5e1;
+                                    background: root.setting-render-dpi == "180" ? Theme.soft-bg : #f8fafc;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.setting-render-dpi = "180"; }
+                                    }
+                                    Text {
+                                        text: "180 DPI (Seimbang)";
+                                        color: root.setting-render-dpi == "180" ? Theme.primary : #334155;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    height: 38px;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: root.setting-render-dpi == "300" ? Theme.primary : #cbd5e1;
+                                    background: root.setting-render-dpi == "300" ? Theme.soft-bg : #f8fafc;
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.setting-render-dpi = "300"; }
+                                    }
+                                    Text {
+                                        text: "300 DPI (Ultra HD)";
+                                        color: root.setting-render-dpi == "300" ? Theme.primary : #334155;
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+
+                            Rectangle { height: 1px; background: #f1f5f9; }
+
+                            CheckboxItem {
+                                text: I18n.set-perf-compress;
+                                icon-type: "compress";
+                                checked <=> root.setting-auto-compress;
+                            }
+
+                            CheckboxItem {
+                                text: I18n.set-perf-rayon;
+                                icon-type: "lightning";
+                                checked: true;
+                            }
+                        }
+                    }
+
+                    // KARTU 4: BERKAS & NOTIFIKASI WINDOWS
+                    Rectangle {
+                        border-radius: 12px;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        drop-shadow-blur: 8px;
+                        drop-shadow-color: #00000006;
+
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 12px;
+
+                            Text {
+                                text: I18n.set-dir-title;
+                                font-size: 14.5px;
+                                font-weight: 700;
+                                color: #0f172a;
+                            }
+
+                            Text {
+                                text: I18n.set-dir-label;
+                                font-size: 12px;
+                                color: #64748b;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+                                height: 38px;
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    border-radius: 8px;
+                                    border-width: 1px;
+                                    border-color: #cbd5e1;
+                                    background: #f8fafc;
+
+                                    HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        Text {
+                                            text: root.setting-default-save-dir != ""
+                                                ? root.setting-default-save-dir
+                                                : I18n.set-dir-placeholder;
+                                            color: root.setting-default-save-dir != "" ? #0f172a : #94a3b8;
+                                            font-size: 12.5px;
+                                            vertical-alignment: center;
+                                            overflow: elide;
+                                        }
+                                    }
+                                }
+
+                                RibbonButton {
+                                    label: I18n.choose-folder;
+                                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                                    min-btn-width: 110px;
+                                    btn-height: 38px;
+                                    clicked => { root.setting-choose-default-dir(); }
+                                }
+                            }
+
+                            Rectangle { height: 1px; background: #f1f5f9; }
+
+                            CheckboxItem {
+                                text: I18n.set-toast-label;
+                                checked <=> root.setting-notify-toast;
+                            }
+
+                            CheckboxItem {
+                                text: I18n.set-sound-label;
+                                checked <=> root.setting-notify-sound;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ================= BILAH AKSI BAWAH =================
+            Rectangle {
+                border-radius: 12px;
+                background: #ffffff;
+                border-width: 1px;
+                border-color: #e2e8f0;
+                height: 64px;
+
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    alignment: space-between;
+
+                    VerticalLayout {
+                        alignment: center;
+                        RibbonButton {
+                            label: I18n.set-btn-reset;
+                            min-btn-width: 200px;
+                            btn-height: 40px;
+                            clicked => { root.setting-reset-defaults(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        RibbonButton {
+                            label: I18n.set-btn-save;
+                            primary: true;
+                            min-btn-width: 180px;
+                            btn-height: 42px;
+                            clicked => { root.setting-save(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

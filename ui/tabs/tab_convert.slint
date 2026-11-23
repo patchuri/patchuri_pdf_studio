@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { FileItem, RibbonButton, SquareIconButton, ActionIconButton, StyledInput, CheckboxItem } from "../components/widgets.slint";
+import { FileItem, RibbonButton, ActionIconButton, StyledInput, CheckboxItem, Theme, I18n } from "../components/widgets.slint";
 
 export component TabConvert inherits VerticalLayout {
     in property <[FileItem]> convert-file-list: [];
@@ -28,14 +28,14 @@ export component TabConvert inherits VerticalLayout {
         height: 24px;
         alignment: space-between;
         Text {
-            text: "File untuk Dikonversi ke PDF";
+            text: I18n.is-en ? "Files to Convert to PDF" : "File untuk Dikonversi ke PDF";
             color: #0f172a;
             font-size: 15px;
             font-weight: 700;
             vertical-alignment: center;
         }
         Text {
-            text: root.convert-file-list.length + " file dipilih";
+            text: root.convert-file-list.length + (I18n.is-en ? " files selected" : " file dipilih");
             color: #64748b;
             font-size: 13px;
             vertical-alignment: center;
@@ -46,9 +46,9 @@ export component TabConvert inherits VerticalLayout {
     Rectangle {
         vertical-stretch: 1;
         min-height: 180px;
-        background: root.convert-is-dragging ? #fef2f2 : #ffffff;
+        background: root.convert-is-dragging ? Theme.soft-bg : #ffffff;
         border-width: root.convert-is-dragging ? 2px : 1px;
-        border-color: root.convert-is-dragging ? #DC2626 : #cbd5e1;
+        border-color: root.convert-is-dragging ? Theme.primary : #cbd5e1;
         border-radius: 10px;
         clip: true;
 
@@ -64,23 +64,23 @@ export component TabConvert inherits VerticalLayout {
                 x: (parent.width - self.width) / 2;
                 viewbox-width: 24;
                 viewbox-height: 24;
-                stroke: root.convert-is-dragging ? #DC2626 : #94a3b8;
+                stroke: root.convert-is-dragging ? Theme.primary : #94a3b8;
                 stroke-width: 1.8px;
                 commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
             }
 
             Text {
                 text: root.convert-is-dragging
-                    ? "Lepaskan file atau folder dokumen di sini..."
-                    : "Tarik & Lepas (Drag & Drop) file atau folder ke jendela ini";
-                color: root.convert-is-dragging ? #DC2626 : #1e293b;
+                    ? I18n.conv-overlay
+                    : I18n.conv-drop-title;
+                color: root.convert-is-dragging ? Theme.primary : #1e293b;
                 font-size: 15px;
                 font-weight: 700;
                 horizontal-alignment: center;
             }
 
             Text {
-                text: "Atau gunakan tombol [+] Tambah File / [Pilih Folder] di bagian bawah.";
+                text: I18n.conv-drop-sub;
                 color: #64748b;
                 font-size: 13px;
                 horizontal-alignment: center;
@@ -130,7 +130,7 @@ export component TabConvert inherits VerticalLayout {
             height: 100%;
             background: #ffffffea;
             border-width: 2px;
-            border-color: #DC2626;
+            border-color: Theme.primary;
             border-radius: 10px;
 
             VerticalLayout {
@@ -143,14 +143,14 @@ export component TabConvert inherits VerticalLayout {
                     x: (parent.width - self.width) / 2;
                     viewbox-width: 24;
                     viewbox-height: 24;
-                    stroke: #DC2626;
+                    stroke: Theme.primary;
                     stroke-width: 2px;
                     commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
                 }
 
                 Text {
                     text: "Lepaskan file atau folder untuk menambah ke antrean konversi...";
-                    color: #DC2626;
+                    color: Theme.primary;
                     font-size: 15px;
                     font-weight: 700;
                     horizontal-alignment: center;
@@ -173,9 +173,9 @@ export component TabConvert inherits VerticalLayout {
                     width: parent.width - 20px;
                     height: 40px;
                     border-radius: 8px;
-                    background: root.convert-selected-idx == idx ? #fef2f2 : (conv-row-touch.has-hover ? #f8fafc : #ffffff);
+                    background: root.convert-selected-idx == idx ? Theme.soft-bg : (conv-row-touch.has-hover ? #f8fafc : #ffffff);
                     border-width: 1px;
-                    border-color: root.convert-selected-idx == idx ? #DC2626 : #e2e8f0;
+                    border-color: root.convert-selected-idx == idx ? Theme.primary : #e2e8f0;
 
                     conv-row-touch := TouchArea {
                         clicked => { root.convert-selected-idx = idx; }
@@ -195,12 +195,12 @@ export component TabConvert inherits VerticalLayout {
                                 width: 24px;
                                 height: 24px;
                                 border-radius: 6px;
-                                background: #fee2e2;
+                                background: Theme.badge-bg;
                                 y: (parent.height - self.height) / 2;
 
                                 Text {
                                     text: "" + item.index;
-                                    color: #b91c1c;
+                                    color: Theme.badge-text;
                                     font-size: 11px;
                                     font-weight: 700;
                                     horizontal-alignment: center;
@@ -238,19 +238,21 @@ export component TabConvert inherits VerticalLayout {
         height: 38px;
         alignment: space-between;
 
-        // Tombol Kiri: [+] Merah & [Pilih Folder]
+        // Tombol Kiri: [Tambah File] Merah & [Pilih Folder]
         HorizontalLayout {
-            spacing: 12px;
+            spacing: 10px;
 
-            SquareIconButton {
-                label: "+";
+            RibbonButton {
+                label: I18n.add-files;
+                icon-path: "M12 5v14M5 12h14";
                 primary: true;
-                btn-size: 38px;
+                min-btn-width: 125px;
+                btn-height: 38px;
                 clicked => { root.convert-add-files(); }
             }
 
             RibbonButton {
-                label: "Pilih Folder";
+                label: I18n.choose-folder;
                 icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                 min-btn-width: 125px;
                 btn-height: 38px;
@@ -282,7 +284,7 @@ export component TabConvert inherits VerticalLayout {
             }
 
             RibbonButton {
-                label: "Bersihkan";
+                label: I18n.clear-all;
                 icon-path: "M4 6h16M4 12h16M4 18h16";
                 min-btn-width: 105px;
                 btn-height: 38px;
@@ -312,19 +314,19 @@ export component TabConvert inherits VerticalLayout {
             CheckboxItem {
                 checked <=> root.convert-merge-all;
                 icon-type: "lightning";
-                text: "Langsung gabungkan SEMUA file menjadi 1 file PDF gabungan";
+                text: I18n.conv-opt-merge;
             }
 
             // Checkbox 2: Kompres file PDF hasil konversi otomatis
             CheckboxItem {
                 checked <=> root.convert-auto-compress;
                 icon-type: "compress";
-                text: "Kompres file PDF hasil konversi otomatis";
+                text: I18n.conv-opt-compress;
             }
 
             // Input: Awalan Nama File Hasil (Opsional)
             StyledInput {
-                placeholder: "Awalan Nama File Hasil (Opsional)";
+                placeholder: I18n.is-en ? "Output Filename Prefix (Optional)" : "Awalan Nama File Hasil (Opsional)";
                 text <=> root.convert-prefix-name;
             }
         }
@@ -337,10 +339,10 @@ export component TabConvert inherits VerticalLayout {
         border-width: 1px;
         border-color: !root.is-processing && root.convert-file-list.length > 0 ? transparent : #e2e8f0;
         background: !root.is-processing && root.convert-file-list.length > 0
-            ? (conv-run-touch.has-hover ? #B91C1C : #DC2626)
-            : (root.is-processing ? #DC262680 : #f1f5f9);
+            ? (conv-run-touch.has-hover ? Theme.primary-hover : Theme.primary)
+            : (root.is-processing ? Theme.primary : #f1f5f9);
         drop-shadow-blur: !root.is-processing && root.convert-file-list.length > 0 ? 5px : 0px;
-        drop-shadow-color: #DC262635;
+        drop-shadow-color: Theme.shadow-color;
         drop-shadow-offset-y: 1px;
 
         conv-run-touch := TouchArea {
@@ -372,7 +374,7 @@ export component TabConvert inherits VerticalLayout {
             VerticalLayout {
                 alignment: center;
                 Text {
-                    text: root.is-processing ? "Memproses Konversi..." : "Mulai Konversi ke PDF";
+                    text: root.is-processing ? (I18n.is-en ? "Converting Files..." : "Memproses Konversi...") : I18n.conv-btn-run;
                     color: !root.is-processing && root.convert-file-list.length > 0 ? #ffffff : #94a3b8;
                     font-size: 14.5px;
                     font-weight: 700;

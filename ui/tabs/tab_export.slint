@@ -1,128 +1,666 @@
-import { RibbonButton } from "../components/widgets.slint";
+import {
+    RibbonButton,
+    ChevronNavButton,
+    ToolSegmentButton,
+    Theme,
+    I18n,
+} from "../components/widgets.slint";
 
 export component TabExport inherits VerticalLayout {
     in property <string> export-file-name: "";
+    in property <string> export-file-path: "";
+    in property <string> export-file-size: "";
+    in property <int> export-total-pages: 0;
+    in-out property <int> export-preview-page: 1;
+    in property <image> export-preview-image;
+    in property <bool> export-has-preview: false;
+    in property <bool> export-is-dragging: false;
     in-out property <string> export-mode: "images"; // "images" atau "word"
+    in-out property <string> export-image-format: "png"; // "png" atau "jpg"
     in property <bool> is-processing: false;
 
     callback export-pick-file();
+    callback export-pick-folder();
+    callback export-change-page(int);
+    callback handle-export-word();
+    callback handle-export-images();
     callback handle-export();
 
     width: 100%;
     height: 100%;
-    padding: 24px;
-    alignment: center;
+    padding: 20px;
+    spacing: 0px;
 
     HorizontalLayout {
-        alignment: center;
+        width: 100%;
+        height: 100%;
+        spacing: 20px;
+
+        // ================= KARTU KIRI: PILIH SUMBER & PRATINJAU =================
         Rectangle {
-            width: 580px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            background: #ffffff;
-            drop-shadow-blur: 12px;
-            drop-shadow-color: #00000010;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #00000008;
 
             VerticalLayout {
-                padding: 28px;
-                spacing: 18px;
+                padding: 20px;
+                spacing: 12px;
 
+                // Judul Bagian Kiri
                 HorizontalLayout {
-                    spacing: 12px;
-                    Rectangle {
-                        width: 44px;
-                        height: 44px;
-                        border-radius: 8px;
-                        background: #fee2e2;
-                        border-width: 1px;
-                        border-color: #fecaca;
+                    alignment: space-between;
+                    height: 24px;
 
-                        Path {
-                            width: 20px;
-                            height: 20px;
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            viewbox-width: 24;
-                            viewbox-height: 24;
-                            stroke: #b91c1c;
-                            stroke-width: 2.0px;
-                            commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M11 15l3-3-3-3 M8 12h6";
+                    Text {
+                        text: I18n.exp-source-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                        vertical-alignment: center;
+                    }
+
+                    if root.export-file-name != "": Rectangle {
+                        height: 24px;
+                        border-radius: 6px;
+                        background: Theme.badge-bg;
+
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-right: 8px;
+                            alignment: center;
+
+                            Text {
+                                text: root.export-total-pages + I18n.pages-suffix;
+                                color: Theme.badge-text;
+                                font-size: 11.5px;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
                         }
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        spacing: 2px;
-                        Text { text: "PDF ke Word & Foto"; font-size: 16px; font-weight: 700; color: #0f172a; }
-                        Text { text: "Ekspor halaman PDF ke dokumen gambar beresolusi tinggi atau Word."; font-size: 12.5px; color: #64748b; }
+                }
+
+                // Baris Pemilih File: Kotak path di kiri + Tombol [Pilih File] & [Pilih Folder] di kanan
+                HorizontalLayout {
+                    spacing: 8px;
+                    height: 40px;
+
+                    // Kotak Path Dokumen (Bisa diklik langsung untuk memilih berkas)
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 40px;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: file-pick-touch.has-hover ? Theme.primary : #cbd5e1;
+                        background: file-pick-touch.has-hover ? Theme.soft-bg : #f8fafc;
+
+                        file-pick-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.export-pick-file(); }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 8px;
+
+                            VerticalLayout {
+                                alignment: center;
+                                width: 16px;
+
+                                Path {
+                                    width: 16px;
+                                    height: 16px;
+                                    viewbox-width: 24;
+                                    viewbox-height: 24;
+                                    stroke: root.export-file-path != "" ? Theme.primary : #94a3b8;
+                                    stroke-width: 2px;
+                                    commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                                }
+                            }
+
+                            Text {
+                                text: root.export-file-path != "" ? root.export-file-path : I18n.select-file-placeholder;
+                                color: root.export-file-path != "" ? #0f172a : #94a3b8;
+                                font-size: 13px;
+                                font-weight: root.export-file-path != "" ? 600 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    // Tombol Aksi Pilih File Merah Studio
+                    RibbonButton {
+                        label: root.export-file-path != "" ? I18n.change-file : I18n.choose-file;
+                        icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                        primary: true;
+                        min-btn-width: 110px;
+                        btn-height: 40px;
+                        clicked => { root.export-pick-file(); }
+                    }
+
+                    // Tombol Aksi Pilih Folder
+                    RibbonButton {
+                        label: I18n.choose-folder;
+                        icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
+                        min-btn-width: 120px;
+                        btn-height: 40px;
+                        clicked => { root.export-pick-folder(); }
                     }
                 }
 
-                Rectangle { height: 1px; background: #e2e8f0; }
-
-                RibbonButton {
-                    label: root.export-file-name != "" ? root.export-file-name : "Pilih File PDF untuk Diekspor";
-                    icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
-                    min-btn-width: 200px;
-                    btn-height: 40px;
-                    clicked => { root.export-pick-file(); }
-                }
-
-                if root.export-file-name != "": VerticalLayout {
-                    spacing: 12px;
+                // Subheader & Kontrol Navigasi Pratinjau
+                HorizontalLayout {
+                    alignment: space-between;
+                    height: 28px;
 
                     HorizontalLayout {
-                        spacing: 12px;
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 40px;
-                            border-radius: 8px;
-                            border-width: 1px;
-                            border-color: root.export-mode == "images" ? #DC2626 : #cbd5e1;
-                            background: root.export-mode == "images" ? #fef2f2 : #ffffff;
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.export-mode = "images"; }
-                            }
-                            Text {
-                                text: "Ekspor ke Foto HD (PNG / JPG)";
-                                color: root.export-mode == "images" ? #b91c1c : #334155;
-                                font-size: 12.5px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
+                        spacing: 8px;
+                        alignment: center;
+
+                        Text {
+                            text: I18n.doc-preview-title;
+                            font-size: 13.5px;
+                            font-weight: 700;
+                            color: #1e293b;
+                            vertical-alignment: center;
+                        }
+
+                        if root.export-file-size != "": Text {
+                            text: "(" + root.export-file-size + ")";
+                            font-size: 12px;
+                            color: #64748b;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    if root.export-has-preview: HorizontalLayout {
+                        spacing: 6px;
+                        alignment: center;
+
+                        ChevronNavButton {
+                            direction: "left";
+                            enabled: root.export-preview-page > 1 && !root.is-processing;
+                            clicked => { root.export-change-page(root.export-preview-page - 1); }
                         }
 
                         Rectangle {
-                            horizontal-stretch: 1;
-                            height: 40px;
-                            border-radius: 8px;
+                            height: 28px;
+                            border-radius: 6px;
+                            background: #f1f5f9;
                             border-width: 1px;
-                            border-color: root.export-mode == "word" ? #DC2626 : #cbd5e1;
-                            background: root.export-mode == "word" ? #fef2f2 : #ffffff;
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.export-mode = "word"; }
+                            border-color: #e2e8f0;
+
+                            HorizontalLayout {
+                                padding-left: 12px;
+                                padding-right: 12px;
+                                alignment: center;
+
+                                Text {
+                                    text: I18n.page-prefix + root.export-preview-page + " / " + root.export-total-pages;
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: #334155;
+                                    vertical-alignment: center;
+                                }
                             }
-                            Text {
-                                text: "Ekspor ke Word (.docx)";
-                                color: root.export-mode == "word" ? #b91c1c : #334155;
-                                font-size: 12.5px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                        }
+
+                        ChevronNavButton {
+                            direction: "right";
+                            enabled: root.export-preview-page < root.export-total-pages && !root.is-processing;
+                            clicked => { root.export-change-page(root.export-preview-page + 1); }
+                        }
+                    }
+                }
+
+                // Area Kanvas Pratinjau Halaman PDF / Dropzone
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 280px;
+                    background: (root.export-is-dragging || (!root.export-has-preview && drop-touch.has-hover)) ? #fef2f2 : #f8fafc;
+                    border-radius: 10px;
+                    border-width: (root.export-is-dragging || (!root.export-has-preview && drop-touch.has-hover)) ? 2px : 1px;
+                    border-color: (root.export-is-dragging || (!root.export-has-preview && drop-touch.has-hover)) ? #DC2626 : #e2e8f0;
+                    clip: true;
+
+                    // Saat ada berkas yang dimuat: Tampilkan halaman PDF nyata
+                    if root.export-has-preview: Image {
+                        source: root.export-preview-image;
+                        image-fit: contain;
+                        width: 100%;
+                        height: 100%;
+                    }
+
+                    // Saat belum ada berkas: Tampilkan Dropzone yang ramah, interaktif & terpusat sempurna
+                    if !root.export-has-preview: VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        alignment: center;
+                        spacing: 12px;
+
+                        Path {
+                            width: 44px;
+                            height: 44px;
+                            x: (parent.width - self.width) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: (root.export-is-dragging || drop-touch.has-hover) ? #DC2626 : #94a3b8;
+                            stroke-width: 1.8px;
+                            commands: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12";
+                        }
+
+                        Text {
+                            text: root.export-is-dragging
+                                ? "Lepaskan file PDF di sini..."
+                                : "Tarik & Lepas (Drag & Drop) File PDF ke Sini";
+                            color: (root.export-is-dragging || drop-touch.has-hover) ? #DC2626 : #0f172a;
+                            font-size: 15px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: "atau klik di mana saja pada kotak ini untuk memilih berkas";
+                            color: #64748b;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+
+                            Rectangle {
+                                height: 26px;
+                                border-radius: 13px;
+                                background: #f1f5f9;
+                                border-width: 1px;
+                                border-color: #e2e8f0;
+
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 14px;
+                                    alignment: center;
+
+                                    Text {
+                                        text: "Format didukung: Dokumen PDF (.pdf)";
+                                        color: #64748b;
+                                        font-size: 11.5px;
+                                        font-weight: 500;
+                                        vertical-alignment: center;
+                                        horizontal-alignment: center;
+                                    }
+                                }
                             }
                         }
                     }
 
-                    RibbonButton {
-                        label: root.is-processing ? "Memproses Ekspor..." : "Mulai Ekspor Dokumen";
-                        icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
-                        primary: true;
-                        btn-height: 42px;
-                        enabled: !root.is-processing;
-                        clicked => { root.handle-export(); }
+                    // TouchArea mencakup seluruh kanvas saat belum ada file
+                    drop-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        enabled: !root.export-has-preview;
+                        mouse-cursor: !root.export-has-preview ? pointer : default;
+                        clicked => {
+                            if !root.export-has-preview {
+                                root.export-pick-file();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ================= KARTU KANAN: OPSI EKSPOR DOKUMEN =================
+        Rectangle {
+            width: 390px;
+            horizontal-stretch: 0;
+            background: #ffffff;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: #e2e8f0;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #00000008;
+            clip: true;
+
+            Flickable {
+                width: 100%;
+                height: 100%;
+                interactive: true;
+                content-height: right-export-col.preferred-height;
+
+                right-export-col := VerticalLayout {
+                    width: parent.width;
+                    padding: 20px;
+                    spacing: 16px;
+
+                    // 2. Judul Bagian Kanan
+                Text {
+                        text: I18n.exp-options-title;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: #0f172a;
+                    }
+
+                    // ============ KARTU 1: KONVERSI KE MICROSOFT WORD (.DOCX) ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 12px;
+
+                                // Badge Ikon Word
+                            Rectangle {
+                                    width: 36px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: Theme.badge-bg;
+                                    border-width: 1px;
+                                    border-color: Theme.soft-border;
+
+                                    Path {
+                                        width: 18px;
+                                        height: 18px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                        viewbox-width: 24;
+                                        viewbox-height: 24;
+                                        stroke: Theme.badge-text;
+                                        stroke-width: 2px;
+                                        commands: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M16 13H8 M16 17H8 M10 9H8";
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2px;
+
+                                    Text {
+                                        text: I18n.exp-word-title;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                        color: #0f172a;
+                                    }
+
+                                    Text {
+                                        text: I18n.exp-word-sub;
+                                        font-size: 12px;
+                                        color: #64748b;
+                                    }
+                                }
+                            }
+
+                            // Tombol Eksekusi Word (Merah Signature Studio)
+                        HorizontalLayout {
+                                alignment: start;
+
+                                RibbonButton {
+                                    label: root.is-processing && root.export-mode == "word" ? I18n.processing : I18n.exp-word-btn;
+                                    icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                                    primary: true;
+                                    min-btn-width: 210px;
+                                    btn-height: 38px;
+                                    enabled: root.export-file-path != "" && !root.is-processing;
+                                    clicked => {
+                                        root.export-mode = "word";
+                                        root.handle-export-word();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============ KARTU 2: EKSTRAK KE BERKAS GAMBAR ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 12px;
+
+                            HorizontalLayout {
+                                spacing: 12px;
+
+                                // Badge Ikon Gambar
+                            Rectangle {
+                                    width: 36px;
+                                    height: 36px;
+                                    border-radius: 8px;
+                                    background: #fee2e2;
+                                    border-width: 1px;
+                                    border-color: #fecaca;
+
+                                    Path {
+                                        width: 18px;
+                                        height: 18px;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                        viewbox-width: 24;
+                                        viewbox-height: 24;
+                                        stroke: #b91c1c;
+                                        stroke-width: 2px;
+                                        commands: "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21";
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2px;
+
+                                    Text {
+                                        text: I18n.exp-img-title;
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                        color: #0f172a;
+                                    }
+
+                                    Text {
+                                        text: I18n.exp-img-sub;
+                                        font-size: 12px;
+                                        color: #64748b;
+                                    }
+                                }
+                            }
+
+                            // Baris Pemilihan Format Gambar: PNG vs JPG
+                        HorizontalLayout {
+                                spacing: 10px;
+                                alignment: start;
+
+                                VerticalLayout {
+                                    alignment: center;
+
+                                    Text {
+                                        text: I18n.exp-format-label;
+                                        font-size: 12.5px;
+                                        font-weight: 600;
+                                        color: #475569;
+                                    }
+                                }
+
+                                // Segmented Switcher PNG / JPG
+                            Rectangle {
+                                    height: 30px;
+                                    width: 140px;
+                                    border-radius: 6px;
+                                    background: #e2e8f0;
+                                    border-width: 1px;
+                                    border-color: #cbd5e1;
+
+                                    HorizontalLayout {
+                                        padding: 2px;
+                                        spacing: 2px;
+
+                                        // Tombol PNG
+                                    Rectangle {
+                                            horizontal-stretch: 1;
+                                            height: 26px;
+                                            border-radius: 4px;
+                                            background: root.export-image-format == "png" ? #ffffff : transparent;
+                                            drop-shadow-blur: root.export-image-format == "png" ? 2px : 0px;
+                                            drop-shadow-color: #00000015;
+
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.export-image-format = "png"; }
+                                            }
+
+                                            Text {
+                                                text: root.export-image-format == "png" ? "✓ PNG" : "PNG";
+                                                color: root.export-image-format == "png" ? #b91c1c : #64748b;
+                                                font-size: 11.5px;
+                                                font-weight: 700;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+
+                                        // Tombol JPG
+                                    Rectangle {
+                                            horizontal-stretch: 1;
+                                            height: 26px;
+                                            border-radius: 4px;
+                                            background: root.export-image-format == "jpg" ? #ffffff : transparent;
+                                            drop-shadow-blur: root.export-image-format == "jpg" ? 2px : 0px;
+                                            drop-shadow-color: #00000015;
+
+                                            TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.export-image-format = "jpg"; }
+                                            }
+
+                                            Text {
+                                                text: root.export-image-format == "jpg" ? "✓ JPG" : "JPG";
+                                                color: root.export-image-format == "jpg" ? #b91c1c : #64748b;
+                                                font-size: 11.5px;
+                                                font-weight: 700;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Tombol Eksekusi Gambar (Merah Signature Studio)
+                        HorizontalLayout {
+                                alignment: start;
+
+                                RibbonButton {
+                                    label: root.is-processing && root.export-mode == "images" ? (I18n.is-en ? "Extracting Images..." : "Mengekstrak Gambar...") : I18n.exp-img-btn;
+                                    icon-path: "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21";
+                                    primary: true;
+                                    min-btn-width: 180px;
+                                    btn-height: 38px;
+                                    enabled: root.export-file-path != "" && !root.is-processing;
+                                    clicked => {
+                                        root.export-mode = "images";
+                                        root.handle-export-images();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ============ KARTU 3: INFORMASI & STATUS DOKUMEN ============
+                Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        background: #f8fafc;
+
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+
+                            Text {
+                                text: I18n.is-en ? "Document Status & Information" : "Status & Informasi Dokumen";
+                                font-size: 12.5px;
+                                font-weight: 700;
+                                color: #334155;
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                background: #e2e8f0;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.is-en ? "Source Document:" : "Dokumen Sumber:";
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: root.export-file-name != "" ? root.export-file-name : (I18n.is-en ? "(No PDF file selected)" : "(Belum ada file PDF dipilih)");
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: root.export-file-name != "" ? #0f172a : #94a3b8;
+                                    overflow: elide;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.total-pages-label;
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: root.export-total-pages > 0 ? (root.export-total-pages + I18n.pages-suffix) : "-";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #0f172a;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 8px;
+
+                                Text {
+                                    text: I18n.is-en ? "Export Method:" : "Metode Ekspor:";
+                                    font-size: 12px;
+                                    color: #64748b;
+                                    width: 110px;
+                                }
+
+                                Text {
+                                    text: "Native GPU Rendition (DPI 150) & Office Interop";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    color: #b91c1c;
+                                }
+                            }
+                        }
+                    }
+
+                    // Spacer Penolak Vertikal
+                Rectangle {
+                        vertical-stretch: 1;
                     }
                 }
             }

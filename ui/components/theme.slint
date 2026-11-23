@@ -1,0 +1,45 @@
+export global Theme {
+    in-out property <string> current: "crimson";
+
+    out property <brush> header-gradient: current == "charcoal"
+        ? @linear-gradient(90deg, #090d16 0%, #0f172a 50%, #1e293b 100%)
+        : (current == "light"
+            ? @linear-gradient(90deg, #1e3a8a 0%, #2563eb 50%, #3b82f6 100%)
+            : @linear-gradient(90deg, #991b1b 0%, #dc2626 50%, #b91c1c 100%));
+
+    out property <color> primary: current == "charcoal"
+        ? #0ea5e9
+        : (current == "light" ? #2563eb : #DC2626);
+
+    out property <color> primary-hover: current == "charcoal"
+        ? #0284c7
+        : (current == "light" ? #1d4ed8 : #B91C1C);
+
+    out property <color> soft-bg: current == "charcoal"
+        ? #f0f9ff
+        : (current == "light" ? #eff6ff : #fef2f2);
+
+    out property <color> soft-border: current == "charcoal"
+        ? #bae6fd
+        : (current == "light" ? #bfdbfe : #fecaca);
+
+    out property <color> soft-text: current == "charcoal"
+        ? #0369a1
+        : (current == "light" ? #1d4ed8 : #b91c1c);
+
+    out property <color> header-subtitle: current == "charcoal"
+        ? #94a3b8
+        : (current == "light" ? #bfdbfe : #fecaca);
+
+    out property <color> badge-bg: current == "charcoal"
+        ? #e0f2fe
+        : (current == "light" ? #dbeafe : #fee2e2);
+
+    out property <color> badge-text: current == "charcoal"
+        ? #0369a1
+        : (current == "light" ? #1e40af : #b91c1c);
+
+    out property <color> shadow-color: current == "charcoal"
+        ? #0ea5e935
+        : (current == "light" ? #2563eb35 : #dc262635);
+}

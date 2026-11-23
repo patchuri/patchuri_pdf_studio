@@ -109,6 +109,34 @@ pub fn convert_office_to_pdf(input_path: &Path, output_path: &Path) -> Result<()
     }
 }
 
+/// Konversi file PDF ke DOCX melalui Microsoft Word COM (jika terpasang di sistem)
+#[cfg(target_os = "windows")]
+pub fn convert_pdf_to_docx(input_path: &Path, output_path: &Path) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+    let in_str = input_path.to_string_lossy().replace('\'', "''");
+    let out_str = output_path.to_string_lossy().replace('\'', "''");
+
+    let script = format!(
+        "$word = New-Object -ComObject Word.Application; $word.Visible = $false; \
+         try {{ $doc = $word.Documents.Open('{}'); $doc.SaveAs([ref]'{}', [ref]16); $doc.Close(); }} \
+         finally {{ $word.Quit(); }}",
+        in_str, out_str
+    );
+
+    let status = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()?;
+
+    if status.success() && output_path.exists() {
+        Ok(())
+    } else {
+        Err("Gagal mengonversi file PDF ke Word. Pastikan Microsoft Word terpasang di sistem.".into())
+    }
+}
+
 /// Konversi satu file apa pun (Gambar, PDF, atau Office) menjadi file PDF individual
 pub fn convert_single_file_to_pdf(
     input_path: &Path,
