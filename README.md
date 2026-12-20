@@ -55,11 +55,21 @@ Proyek ini sudah dilengkapi konfigurasi [`bacon.toml`](bacon.toml) yang memantau
 bacon
 ```
 
-### Build Release
+### Build Release & Installer Windows (`.exe`)
+
+1. Build binary release:
 
 ```bash
 cargo build --release
 ```
+
+2. Compile skrip [`installer.iss`](installer.iss) menggunakan **Inno Setup Compiler** untuk menghasilkan installer Windows:
+
+```text
+Output/PatchX_PDF_Studio_Setup.exe
+```
+
+Installer ini sudah menyertakan `patchuri_pdf_studio.exe`, `pdfium.dll`, ikon aplikasi (`assets/pdf.ico`), dan editor HTML (`assets/patch_editor.html`).
 
 ---
 
@@ -80,9 +90,11 @@ patchuri_pdf_studio/
 │   ├── styles/             # Design tokens terpisah (design.slint)
 │   ├── tabs/               # Tampilan modular masing-masing tab
 │   └── app.slint           # Root window & navigasi utama
+├── Output/                 # Hasil build installer (PatchX_PDF_Studio_Setup.exe)
 ├── bacon.toml              # Konfigurasi hot-reload bacon
 ├── build.rs                # Build script Slint, Windows resource, & penyalinan aset
-└── Cargo.toml              # Konfigurasi paket & dependensi Rust
+├── Cargo.toml              # Konfigurasi paket & dependensi Rust
+└── installer.iss           # Skrip Inno Setup untuk build installer Windows (.exe)
 ```
 
 ---

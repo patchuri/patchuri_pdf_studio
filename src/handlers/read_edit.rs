@@ -261,10 +261,13 @@ pub fn setup(ui: &AppWindow, edit_path: Rc<RefCell<Option<PathBuf>>>) {
             }
 
             if let Some(found) = candidates.into_iter().find(|p| p.exists()) {
-                let path_str = found.to_string_lossy().to_string();
+                let path_str = found
+                    .to_string_lossy()
+                    .trim_start_matches(r"\\?\")
+                    .to_string();
                 let opened = if cfg!(target_os = "windows") {
-                    std::process::Command::new("cmd")
-                        .args(["/C", "start", "", &path_str])
+                    std::process::Command::new("explorer.exe")
+                        .arg(&path_str)
                         .spawn()
                         .is_ok()
                 } else if cfg!(target_os = "macos") {

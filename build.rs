@@ -6,7 +6,11 @@ fn main() {
     let editor_src = std::path::Path::new(&manifest_dir)
         .join("assets")
         .join("patch_editor.html");
+    let ico_src = std::path::Path::new(&manifest_dir)
+        .join("assets")
+        .join("pdf.ico");
     println!("cargo:rerun-if-changed=assets/patch_editor.html");
+    println!("cargo:rerun-if-changed=assets/pdf.ico");
 
     if let Ok(out_dir) = std::env::var("OUT_DIR") {
         if let Some(target_dir) = std::path::Path::new(&out_dir).ancestors().nth(3) {
@@ -15,6 +19,9 @@ fn main() {
             }
             if editor_src.exists() {
                 let _ = std::fs::copy(&editor_src, target_dir.join("patch_editor.html"));
+            }
+            if ico_src.exists() {
+                let _ = std::fs::copy(&ico_src, target_dir.join("pdf.ico"));
             }
         }
     }
