@@ -1,0 +1,3184 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PatchX PDF Editor</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+    <style>
+        @font-face {
+            font-family: "Plus Jakarta Sans";
+            src: url("./fonts/PlusJakartaSans-Regular.ttf") format("truetype");
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "Plus Jakarta Sans";
+            src: url("./fonts/PlusJakartaSans-Medium.ttf") format("truetype");
+            font-weight: 500;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "Plus Jakarta Sans";
+            src: url("./fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "Plus Jakarta Sans";
+            src: url("./fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: "Plus Jakarta Sans";
+            src: url("./fonts/PlusJakartaSans-ExtraBold.ttf") format("truetype");
+            font-weight: 800;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --bg-workspace: #e9edf2;
+            --bg-panel: #ffffff;
+            --border-color: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --accent-blue: #dc2626;
+            --accent-blue-hover: #b91c1c;
+            --accent-soft: #fef2f2;
+            --accent-border: #fecaca;
+            --font-ui-standard: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-workspace);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-family: var(--font-ui-standard);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        header {
+            background-color: var(--bg-panel);
+            z-index: 1020;
+        }
+
+        .editor-btn-tool {
+            border: 1px solid transparent;
+            background: transparent;
+            color: #334155;
+            padding: 6px 8px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            min-width: 32px;
+            height: 32px;
+        }
+
+        .editor-btn-tool:hover {
+            background-color: #f1f5f9;
+            color: var(--accent-blue);
+            border-color: #cbd5e1;
+        }
+
+        .editor-btn-tool.active {
+            background-color: var(--accent-soft) !important;
+            color: var(--accent-blue) !important;
+            border-color: var(--accent-border) !important;
+        }
+
+        .ribbon-bar {
+            background-color: #f8fafc;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        /* WORKSPACE */
+        .workspace {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 86px);
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 195px;
+            background-color: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+        }
+
+        .thumbnail-card {
+            position: relative;
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+
+        .thumbnail-card.dragging {
+            opacity: 0.4;
+            border: 2px dashed var(--accent-blue) !important;
+        }
+
+        .thumbnail-card.drag-over {
+            border-top: 3px solid var(--accent-blue) !important;
+        }
+
+        .canvas-viewport {
+            flex: 1;
+            background-color: #e2e8f0;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 32px 16px;
+            position: relative;
+        }
+
+        #page-wrapper {
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            background: #ffffff;
+            display: none;
+            margin: 0 auto;
+            cursor: default;
+        }
+
+        #page-wrapper.draw-shape-mode {
+            cursor: crosshair !important;
+        }
+
+        #page-wrapper.insert-text-mode,
+        #page-wrapper.insert-text-mode #pdf-canvas,
+        #page-wrapper.insert-text-mode #text-overlay,
+        #page-wrapper.insert-text-mode #text-overlay * {
+            cursor: text !important;
+        }
+
+        #page-wrapper.draw-shape-mode #direct-draw-canvas,
+        #page-wrapper.insert-text-mode #direct-draw-canvas {
+            pointer-events: none !important;
+        }
+
+        #pdf-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+        }
+
+        #direct-draw-canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            touch-action: none;
+            pointer-events: none;
+            mix-blend-mode: multiply;
+        }
+
+        #direct-draw-canvas.drawing-active.mode-pen {
+            pointer-events: auto;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z'></path></svg>") 2 22, default;
+        }
+
+        #direct-draw-canvas.drawing-active.mode-highlighter {
+            pointer-events: auto;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23f59e0b' stroke='%23000000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='m9 11-6 6v3h3l6-6'></path><path d='m22 2-7 7-4-4 7-7z'></path></svg>") 2 22, cell;
+        }
+
+        #direct-draw-canvas.drawing-active.mode-eraser {
+            pointer-events: auto;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23ef4444' stroke='%23ffffff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21'></path><path d='M22 21H7'></path><path d='m5 11 9 9'></path></svg>") 4 20, pointer;
+        }
+
+        #text-overlay {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            z-index: 10;
+            font-family: var(--font-ui-standard);
+        }
+
+        .text-cell {
+            position: absolute;
+            cursor: text;
+            box-sizing: border-box;
+            background: transparent;
+            user-select: none;
+            font-family: var(--font-ui-standard);
+        }
+
+        .text-cell:hover {
+            outline: 1.5px dashed var(--accent-blue);
+            background: rgba(13, 110, 253, 0.12);
+            border-radius: 2px;
+        }
+
+        /* LIVE TEXT EDITOR */
+        #live-text-editor {
+            position: absolute;
+            z-index: 500;
+            background: transparent;
+            color: #000000;
+            outline: 1.5px dashed var(--accent-blue) !important;
+            padding: 0 2px;
+            margin: 0;
+            display: none;
+            white-space: nowrap !important;
+            line-height: 1.05;
+            user-select: text !important;
+            cursor: text;
+            box-shadow: none;
+            box-sizing: content-box;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        #shape-draw-preview {
+            position: absolute;
+            border: 1.5px dashed var(--accent-blue);
+            background-color: rgba(13, 110, 253, 0.15);
+            pointer-events: none;
+            z-index: 300;
+            display: none;
+            box-sizing: border-box;
+        }
+
+        .text-patch-box {
+            position: absolute;
+            z-index: 30;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            box-sizing: border-box;
+            border: 1.5px dashed transparent;
+            padding: 0 2px;
+            background-color: transparent;
+            font-family: 'Times New Roman', Times, serif;
+            cursor: pointer;
+        }
+
+        .text-patch-box.active {
+            border-color: var(--accent-blue);
+            z-index: 35;
+        }
+
+        .text-patch-box.has-border {
+            border-style: solid;
+        }
+
+        .text-patch-content {
+            white-space: nowrap;
+            line-height: 1.25;
+            cursor: text;
+            pointer-events: auto;
+            user-select: none;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .shape-box {
+            position: absolute;
+            z-index: 25;
+            touch-action: none;
+            box-sizing: border-box;
+            border: 2px solid #000000;
+            background-color: transparent;
+            cursor: pointer;
+        }
+
+        .shape-box.shape-circle {
+            border-radius: 50%;
+        }
+
+        .shape-box.shape-line,
+        .shape-box.shape-arrow {
+            border: none !important;
+            background: transparent !important;
+        }
+
+        .shape-box.shape-line svg,
+        .shape-box.shape-arrow svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            pointer-events: none;
+            display: block;
+        }
+
+        .shape-box.redaction-box {
+            background-color: #ffffff !important;
+            border-color: #ffffff !important;
+            border-style: solid;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1);
+        }
+
+        .shape-box.active {
+            outline: 1.5px dashed var(--accent-blue);
+            z-index: 40;
+        }
+
+        /* TOMBOL HAPUS MENGAMBANG DI ATAS TITIK KIRI ATAS */
+        .btn-delete-node {
+            position: absolute;
+            top: -34px;
+            left: -10px;
+            right: auto;
+            width: 22px;
+            height: 22px;
+            background: #dc3545;
+            color: #ffffff;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(220, 53, 69, 0.45);
+            z-index: 100;
+            line-height: 1;
+            border: 2px solid #ffffff;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .btn-delete-node:hover {
+            background: #bb2d3b;
+            transform: scale(1.2);
+        }
+
+        .drag-center-handle {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 24px;
+            background: var(--accent-blue);
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: grab;
+            z-index: 90;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            user-select: none;
+            touch-action: none;
+        }
+
+        .drag-center-handle:hover {
+            background: var(--accent-blue-hover);
+            transform: translateX(-50%) scale(1.15);
+        }
+
+        .drag-center-handle:active {
+            cursor: grabbing;
+            background: #991b1b;
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border: 2.5px solid var(--accent-blue);
+            border-radius: 50%;
+            z-index: 80;
+            box-sizing: border-box;
+            display: none;
+            touch-action: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .resize-handle.top-left {
+            top: -7px;
+            left: -7px;
+            cursor: nwse-resize;
+        }
+
+        .resize-handle.top-right {
+            top: -7px;
+            right: -7px;
+            cursor: nesw-resize;
+        }
+
+        .resize-handle.bottom-left {
+            bottom: -7px;
+            left: -7px;
+            cursor: nesw-resize;
+        }
+
+        .resize-handle.bottom-right {
+            bottom: -7px;
+            right: -7px;
+            cursor: nwse-resize;
+        }
+
+        .text-patch-box:hover .drag-center-handle,
+        .text-patch-box.active .btn-delete-node,
+        .text-patch-box.active .drag-center-handle,
+        .text-patch-box.active .resize-handle,
+        .draggable-image-box:hover .drag-center-handle,
+        .draggable-image-box.active .btn-delete-node,
+        .draggable-image-box.active .drag-center-handle,
+        .draggable-image-box.active .resize-handle,
+        .shape-box:hover .drag-center-handle,
+        .shape-box.active .btn-delete-node,
+        .shape-box.active .drag-center-handle,
+        .shape-box.active .resize-handle {
+            display: flex;
+        }
+
+        /* KONTROL STEMPEL & GAMBAR */
+        .draggable-image-box {
+            position: absolute;
+            border: 1.5px dashed transparent;
+            touch-action: none;
+            z-index: 50;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .draggable-image-box.active {
+            border-color: var(--accent-blue);
+            background: rgba(13, 110, 253, 0.04);
+        }
+
+        .draggable-image-box img {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: block;
+            object-fit: contain;
+        }
+
+        .draggable-image-box.stamp-darker img {
+            mix-blend-mode: multiply;
+        }
+
+        .stamp-tools-bar {
+            position: absolute;
+            bottom: -36px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            padding: 3px 5px;
+            display: none;
+            align-items: center;
+            gap: 4px;
+            z-index: 110;
+            white-space: nowrap;
+        }
+
+        .draggable-image-box.active .stamp-tools-bar {
+            display: flex;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER UTAMA -->
+    <header id="main-header" class="border-bottom">
+        <div class="d-flex align-items-center justify-content-between px-3 py-1 border-bottom" style="height: 44px;">
+            <div class="d-flex align-items-center gap-1">
+                <div class="d-flex align-items-center gap-2 text-dark fw-bold me-2" title="PatchX PDF Studio">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-2"
+                        style="width:24px;height:24px;background:#dc2626;color:#fff;font-size:12px;">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                    </span>
+                    <span class="d-none d-sm-inline fs-6" style="letter-spacing:-0.01em;">PatchX</span>
+                </div>
+                <button class="btn btn-sm d-flex align-items-center gap-1 px-2"
+                    style="background:#dc2626;color:#fff;border:none;border-radius:6px;height:30px;font-size:12px;font-weight:600;"
+                    onclick="document.getElementById('file-input').click()" title="Buka Berkas PDF">
+                    <i class="bi bi-folder2-open"></i>
+                    <span class="d-none d-md-inline">Buka PDF</span>
+                </button>
+                <span id="header-file-name" class="small text-truncate fw-semibold ms-1 me-2 text-secondary"
+                    style="max-width: 190px;" title="Belum ada file dipilih">
+                    Belum ada file
+                </span>
+                <div class="vr mx-1 text-secondary"></div>
+
+                <input type="file" id="file-input" accept="application/pdf" class="d-none" />
+
+                <button class="editor-btn-tool text-success" onclick="addNewBlankPage()"
+                    title="Tambah Halaman Kosong (A4)">
+                    <i class="bi bi-file-earmark-plus fs-5"></i>
+                </button>
+
+                <!-- FITUR CROP HALAMAN -->
+                <button id="btn-crop-page" class="editor-btn-tool text-danger" onclick="toggleCursorDrawShape('crop')"
+                    title="Potong / Crop Area Halaman PDF Ini">
+                    <i class="bi bi-crop fs-5"></i>
+                </button>
+
+                <div class="vr mx-1 text-secondary"></div>
+
+                <!-- ALAT PENSIL & STABILO -->
+                <button id="btn-draw-mode" class="editor-btn-tool" onclick="toggleDrawMode('pen')" title="Pensil / TTD">
+                    <i class="bi bi-pen fs-5 text-primary"></i>
+                </button>
+
+                <button id="btn-highlighter-mode" class="editor-btn-tool" onclick="toggleDrawMode('highlighter')"
+                    title="Stabilo">
+                    <i class="bi bi-highlighter fs-5 text-warning"></i>
+                </button>
+
+                <button id="btn-eraser-mode" class="editor-btn-tool" onclick="toggleDrawMode('eraser')"
+                    title="Penghapus Goresan Pensil & Stabilo">
+                    <i class="bi bi-eraser-fill fs-5 text-danger"></i>
+                </button>
+
+                <div class="vr mx-1 text-secondary"></div>
+
+                <!-- ALAT TEKS -->
+                <button id="btn-insert-text" class="editor-btn-tool" onclick="insertText()" title="Sisipkan Teks Cepat">
+                    <i class="bi bi-fonts fs-5 text-info"></i>
+                </button>
+
+                <button id="btn-insert-textbox" class="editor-btn-tool" onclick="toggleCursorDrawShape('textbox')"
+                    title="Tarik Kotak Teks">
+                    <i class="bi bi-textarea-t fs-5 text-success"></i>
+                </button>
+
+                <!-- DROPDOWN PILIHAN BENTUK -->
+                <div class="dropdown d-inline-block">
+                    <button id="btn-shape-dropdown" class="editor-btn-tool dropdown-toggle" data-bs-toggle="dropdown"
+                        title="Pilihan Bentuk (Shape)">
+                        <i id="current-shape-icon" class="bi bi-square fs-5 text-secondary"></i>
+                    </button>
+                    <ul class="dropdown-menu shadow-sm" style="font-size: 13px;">
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="javascript:void(0)"
+                                onclick="toggleCursorDrawShape('shape')"><i class="bi bi-square text-secondary"></i>
+                                Kotak Persegi</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="javascript:void(0)"
+                                onclick="toggleCursorDrawShape('circle')"><i class="bi bi-circle text-primary"></i>
+                                Lingkaran / Bulat</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="javascript:void(0)"
+                                onclick="toggleCursorDrawShape('line')"><i class="bi bi-slash-lg text-dark"></i> Garis
+                                Lurus</a></li>
+                        <li><a class="dropdown-item d-flex align-items-center gap-2" href="javascript:void(0)"
+                                onclick="toggleCursorDrawShape('arrow')"><i
+                                    class="bi bi-arrow-up-right text-danger"></i> Tanda Panah</a></li>
+                    </ul>
+                </div>
+
+                <!-- WHITEOUT TOOL -->
+                <button id="btn-insert-whiteout" class="editor-btn-tool text-secondary"
+                    onclick="toggleCursorDrawShape('whiteout')" title="Whiteout / Sensor Teks (Tutup Kotak Putih)">
+                    <i class="bi bi-dash-square-dotted fs-5 text-dark"></i>
+                </button>
+
+                <!-- SISIPKAN GAMBAR / STEMPEL -->
+                <input type="file" id="img-input" accept="image/*" class="d-none" />
+                <button class="editor-btn-tool" onclick="document.getElementById('img-input').click()"
+                    title="Sisipkan Gambar / Stempel (Bisa juga Ctrl+V langsung)">
+                    <i class="bi bi-image fs-5 text-success"></i>
+                </button>
+
+                <button class="editor-btn-tool" onclick="rotateCurrentPage()" title="Putar Halaman 90°">
+                    <i class="bi bi-arrow-clockwise fs-5 text-dark"></i>
+                </button>
+            </div>
+
+            <div class="d-flex align-items-center gap-1">
+                <div class="btn-group btn-group-sm">
+                    <button id="btn-undo" class="btn btn-outline-secondary py-1 px-2" title="Undo (Ctrl+Z)" disabled
+                        onclick="performUndo()">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                    <button id="btn-redo" class="btn btn-outline-secondary py-1 px-2" title="Redo (Ctrl+Y)" disabled
+                        onclick="performRedo()">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+
+                <div class="vr mx-1 text-secondary"></div>
+
+                <div class="btn-group btn-group-sm align-items-center bg-white border rounded px-1">
+                    <button class="btn btn-sm btn-link text-decoration-none text-dark p-1" onclick="prevPage()"><i
+                            class="bi bi-chevron-left"></i></button>
+                    <span id="page-num-lbl" class="px-2 fw-semibold text-secondary"
+                        style="font-size: 11px; min-width: 45px; text-align: center;">0 / 0</span>
+                    <button class="btn btn-sm btn-link text-decoration-none text-dark p-1" onclick="nextPage()"><i
+                            class="bi bi-chevron-right"></i></button>
+                </div>
+
+                <div class="vr mx-1 text-secondary"></div>
+
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-secondary py-1 px-2" onclick="zoomIn()" title="Perbesar"><i
+                            class="bi bi-zoom-in"></i></button>
+                    <button class="btn btn-outline-secondary py-1 px-2" onclick="zoomOut()" title="Perkecil"><i
+                            class="bi bi-zoom-out"></i></button>
+                </div>
+
+                <div class="vr mx-1 text-secondary"></div>
+
+                <button id="btnSavePdf" class="btn btn-sm d-flex align-items-center gap-1 px-2"
+                    style="background:#dc2626;color:#fff;border:none;border-radius:6px;height:30px;" disabled
+                    onclick="saveToPdf()" title="Simpan & Unduh Revisi Dokumen PDF">
+                    <i class="bi bi-floppy2-fill"></i> <span class="d-none d-md-inline"
+                        style="font-size: 12px;font-weight:600;">Simpan</span>
+                </button>
+
+                <button class="btn btn-outline-secondary btn-sm p-1 px-2" style="border-radius:6px;height:30px;"
+                    onclick="openNewTabEditor()" title="Buka Editor di Tab Baru">
+                    <i class="bi bi-window-plus"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Baris 2: Ribbon Formatter & Font Uploader -->
+        <div class="ribbon-bar d-flex align-items-center px-3 py-1 gap-2 border-bottom" style="height: 42px;">
+            <div class="d-flex align-items-center gap-1">
+                <select id="tool-font-family"
+                    class="form-select form-select-sm bg-white text-dark border-secondary-subtle py-0"
+                    style="width: 140px; font-size: 11px; height: 28px;" title="Jenis Font">
+                    <option value="'Times New Roman', Times, serif" selected>Times New Roman</option>
+                    <option value="var(--font-ui-standard)">Inter / Sans-serif</option>
+                    <option value="'Courier New', monospace">Courier New</option>
+                    <option value="'Segoe UI', sans-serif">Segoe UI</option>
+                    <option value="Calibri, sans-serif">Calibri</option>
+                    <option value="Georgia, serif">Georgia</option>
+                </select>
+
+                <input type="file" id="font-input" accept=".ttf,.otf,.woff" class="d-none" />
+                <button class="btn btn-outline-secondary btn-sm py-0 px-2 d-flex align-items-center"
+                    style="height: 28px;" onclick="document.getElementById('font-input').click()"
+                    title="Muat Font Kustom (.ttf, .otf, .woff)">
+                    <i class="bi bi-file-earmark-font me-1"></i> <span style="font-size: 10px;">Font+</span>
+                </button>
+
+                <select id="tool-font-size"
+                    class="form-select form-select-sm bg-white text-dark border-secondary-subtle py-0"
+                    style="width: 65px; font-size: 11px; height: 28px;" title="Ukuran Font">
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                    <option value="8">8</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="11" selected>11</option>
+                    <option value="12">12</option>
+                    <option value="14">14</option>
+                    <option value="16">16</option>
+                    <option value="18">18</option>
+                    <option value="20">20</option>
+                    <option value="24">24</option>
+                    <option value="28">28</option>
+                    <option value="32">32</option>
+                </select>
+            </div>
+
+            <div class="btn-group btn-group-sm">
+                <button id="tool-bold" class="btn btn-outline-secondary fw-bold py-0" style="width: 28px; height: 28px;"
+                    title="Tebal (Bold)">B</button>
+                <button id="tool-italic" class="btn btn-outline-secondary fst-italic py-0"
+                    style="width: 28px; height: 28px;" title="Miring (Italic)">I</button>
+            </div>
+
+            <div class="btn-group btn-group-sm">
+                <button id="tool-align-left" class="btn btn-outline-secondary active py-0"
+                    style="width: 28px; height: 28px;" title="Rata Kiri"><i class="bi bi-text-left"></i></button>
+                <button id="tool-align-center" class="btn btn-outline-secondary py-0" style="width: 28px; height: 28px;"
+                    title="Rata Tengah"><i class="bi bi-text-center"></i></button>
+                <button id="tool-align-right" class="btn btn-outline-secondary py-0" style="width: 28px; height: 28px;"
+                    title="Rata Kanan"><i class="bi bi-text-right"></i></button>
+            </div>
+
+            <div class="vr mx-1 text-secondary"></div>
+
+            <!-- WARNA TEKS -->
+            <div class="d-flex align-items-center gap-1" title="Warna Teks Font">
+                <i class="bi bi-type text-secondary fs-6"></i>
+                <input type="color" id="tool-text-color" value="#000000"
+                    class="form-control form-control-color bg-transparent border-0 p-0"
+                    style="width: 24px; height: 24px; cursor: pointer;" />
+            </div>
+
+            <div class="vr mx-1 text-secondary"></div>
+
+            <!-- WARNA GARIS -->
+            <div class="d-flex align-items-center gap-1">
+                <i class="bi bi-border text-secondary fs-6" title="Warna Garis Tepi"></i>
+                <input type="color" id="tool-color" value="#000000"
+                    class="form-control form-control-color bg-transparent border-0 p-0"
+                    style="width: 24px; height: 24px; cursor: pointer;" title="Pilih Warna Garis" />
+                <div class="form-check form-check-inline m-0 ms-1 d-flex align-items-center"
+                    title="Hapus garis tepi / border transparan">
+                    <input class="form-check-input mt-0" type="checkbox" id="tool-border-none" />
+                    <label class="form-check-label text-secondary ms-1 small" for="tool-border-none"
+                        style="font-size: 11px;">Tanpa Garis</label>
+                </div>
+            </div>
+
+            <div class="vr mx-1 text-secondary"></div>
+
+            <!-- WARNA ISIAN -->
+            <div class="d-flex align-items-center gap-1">
+                <i class="bi bi-paint-bucket text-secondary fs-6" title="Warna Isian Latar"></i>
+                <input type="color" id="tool-bg-color" value="#ffffff"
+                    class="form-control form-control-color bg-transparent border-0 p-0"
+                    style="width: 24px; height: 24px; cursor: pointer;" title="Pilih Warna Isian" />
+                <div class="form-check form-check-inline m-0 ms-1 d-flex align-items-center"
+                    title="Latar belakang transparan">
+                    <input class="form-check-input mt-0" type="checkbox" id="tool-bg-transparent" />
+                    <label class="form-check-label text-secondary ms-1 small" for="tool-bg-transparent"
+                        style="font-size: 11px;">Transparan</label>
+                </div>
+            </div>
+
+            <div class="vr mx-1 text-secondary"></div>
+
+            <div class="d-flex align-items-center gap-1">
+                <select id="draw-thickness"
+                    class="form-select form-select-sm bg-white text-dark border-secondary-subtle py-0"
+                    style="width: 82px; font-size: 11px; height: 28px;" title="Ketebalan Garis / Pensil / Penghapus">
+                    <option value="0.5">0.5 pt</option>
+                    <option value="1.0">1.0 pt</option>
+                    <option value="1.5" selected>1.5 pt</option>
+                    <option value="2.2">2.2 pt</option>
+                    <option value="3.5">3.5 pt</option>
+                    <option value="6.0">6.0 pt</option>
+                    <option value="14.0">14 pt</option>
+                </select>
+                <button id="btn-clear-draw" class="editor-btn-tool text-danger" style="width: 28px; height: 28px;"
+                    onclick="clearCurrentPageDrawings()" title="Bersihkan Semua Goresan di Halaman Ini">
+                    <i class="bi bi-trash text-danger"></i>
+                </button>
+            </div>
+
+            <div class="vr mx-1 text-secondary"></div>
+
+            <button id="tool-delete-active" class="btn btn-outline-danger btn-sm py-0 px-2 d-flex align-items-center"
+                style="height: 28px;" title="Hapus Objek Terpilih">
+                <i class="bi bi-trash3"></i>
+            </button>
+
+            <div class="vr mx-2 text-secondary"></div>
+
+            <span id="selected-text-info" class="text-secondary small text-truncate" style="font-size: 11px;">
+                (Pilih objek untuk mengedit properti)
+            </span>
+        </div>
+    </header>
+
+    <!-- WORKSPACE -->
+    <div class="workspace">
+        <div class="sidebar p-2 d-flex flex-column">
+            <div class="sidebar-title px-2 py-1 text-uppercase text-secondary fw-bold d-flex justify-content-between align-items-center"
+                style="font-size: 10px;">
+                <span>Halaman PDF</span>
+                <span class="badge text-bg-light border" id="page-count-badge">0</span>
+            </div>
+            <div id="thumbnail-container" class="d-flex flex-column gap-2 mt-1"></div>
+        </div>
+
+        <div class="canvas-viewport" id="viewport-area">
+            <div class="empty-state text-center text-secondary my-auto px-3" id="empty-state">
+                <i class="bi bi-file-earmark-arrow-up display-2 mb-3" style="color: #dc2626;"></i>
+                <h5 class="fw-bold text-dark">Belum Ada Dokumen PDF Dibuka</h5>
+                <p class="small text-secondary mb-3">Klik tombol di bawah atau seret & jatuhkan file PDF ke area ini
+                    untuk mulai mengedit di browser.</p>
+                <button class="btn btn-sm px-3 py-2 fw-semibold"
+                    style="background:#dc2626;color:#fff;border:none;border-radius:8px;"
+                    onclick="document.getElementById('file-input').click()">
+                    <i class="bi bi-folder2-open me-1"></i> Buka Berkas PDF
+                </button>
+            </div>
+
+            <div id="page-wrapper">
+                <canvas id="pdf-canvas"></canvas>
+                <canvas id="direct-draw-canvas"></canvas>
+                <div id="text-overlay"></div>
+                <div id="live-text-editor" contenteditable="true" spellcheck="false"></div>
+                <div id="shape-draw-preview"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const editorConfig = {
+            fileUrl: urlParams.get("file") || "",
+            fileName: urlParams.get("name") || ""
+        };
+
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+        }
+
+        let pdfDoc = null;
+        let sourcePdfBytes = null;
+        let pageNum = 1;
+        let currentScale = 1.35;
+
+        let originalFileName = editorConfig.fileName || "Dokumen_PatchX.pdf";
+        let originalFileHandle = null;
+        let editorSaved = false;
+
+        const customFonts = {};
+
+        const canvas = document.getElementById("pdf-canvas");
+        const ctx = canvas.getContext("2d");
+        const textOverlay = document.getElementById("text-overlay");
+        const pageWrapper = document.getElementById("page-wrapper");
+        const emptyState = document.getElementById("empty-state");
+        const liveEditor = document.getElementById("live-text-editor");
+        const shapePreview = document.getElementById("shape-draw-preview");
+        const mainHeader = document.getElementById("main-header");
+
+        const toolFontFamily = document.getElementById("tool-font-family");
+        const toolFontSize = document.getElementById("tool-font-size");
+        const toolBold = document.getElementById("tool-bold");
+        const toolItalic = document.getElementById("tool-italic");
+        const toolAlignLeft = document.getElementById("tool-align-left");
+        const toolAlignCenter = document.getElementById("tool-align-center");
+        const toolAlignRight = document.getElementById("tool-align-right");
+        const toolTextColor = document.getElementById("tool-text-color");
+        const toolColor = document.getElementById("tool-color");
+        const toolBorderNone = document.getElementById("tool-border-none");
+        const toolBgColor = document.getElementById("tool-bg-color");
+        const toolBgTransparent = document.getElementById("tool-bg-transparent");
+        const toolDeleteActive = document.getElementById("tool-delete-active");
+        const selectedTextInfo = document.getElementById("selected-text-info");
+        const btnUndo = document.getElementById("btn-undo");
+        const btnRedo = document.getElementById("btn-redo");
+        const btnDrawMode = document.getElementById("btn-draw-mode");
+        const btnHighlighterMode = document.getElementById("btn-highlighter-mode");
+        const btnEraserMode = document.getElementById("btn-eraser-mode");
+        const btnShapeDropdown = document.getElementById("btn-shape-dropdown");
+        const currentShapeIcon = document.getElementById("current-shape-icon");
+        const btnInsertText = document.getElementById("btn-insert-text");
+        const btnInsertTextbox = document.getElementById("btn-insert-textbox");
+        const btnInsertWhiteout = document.getElementById("btn-insert-whiteout");
+        const btnCropPage = document.getElementById("btn-crop-page");
+        const drawThickness = document.getElementById("draw-thickness");
+
+        const directCanvas = document.getElementById("direct-draw-canvas");
+        const directCtx = directCanvas.getContext("2d");
+        let currentDrawMode = null;
+        let cursorDrawType = null;
+        let isCursorDrawingShape = false;
+        let cursorShapeStartX = 0;
+        let cursorShapeStartY = 0;
+
+        let isDirectDrawing = false;
+        let dpr = window.devicePixelRatio || 1;
+
+        let activeState = {
+            targetElement: null,
+            text: "",
+            fontSizePt: 11,
+            fontFamily: "'Times New Roman', Times, serif",
+            isBold: false,
+            isItalic: false,
+            align: "left",
+            textColor: "#000000",
+            color: "#000000",
+            isBorderNone: false,
+            bgColor: "#ffffff",
+            isBgTransparent: false,
+            left: 0,
+            top: 0,
+            width: 0,
+            height: 0,
+            originalWidthPt: 0,
+            isTextBox: false
+        };
+
+        let selectedObjectData = null;
+        let selectedDomElement = null;
+
+        let pageRotations = {};
+        let pageCrops = {};
+        let pagePatches = {};
+        let pageImages = {};
+        let pageShapes = {};
+        let pageDrawings = {};
+        const undoStack = [];
+        const redoStack = [];
+
+        window.addEventListener("beforeunload", (e) => {
+            const hasEdits = undoStack.length > 0 || Object.keys(pagePatches).length > 0 || Object.keys(pageDrawings).length > 0 || Object.keys(pageShapes).length > 0;
+            if (hasEdits && !editorSaved) {
+                e.preventDefault();
+                e.returnValue = "Perubahan yang Anda buat pada dokumen mungkin belum disimpan.";
+                return e.returnValue;
+            }
+        });
+
+        function openNewTabEditor() {
+            window.open(window.location.href, "_blank");
+        }
+
+        /* DETEKSI PROTOKOL BOLD & ITALIC */
+        function detectFontStyles(fontName, item) {
+            const fn = (fontName || "").toLowerCase();
+            let isBold = /(bold|black|heavy|semibold|demibold|\b(bd|b)\b|w[6-9])/i.test(fn);
+            let isItalic = /(italic|oblique|\b(it|i)\b)/i.test(fn);
+
+            if (item && item.transform && item.transform.length >= 4) {
+                const skew = item.transform[2];
+                if (Math.abs(skew) > 0.15) isItalic = true;
+            }
+            return { isBold, isItalic };
+        }
+
+        /* CUSTOM FONT EMBEDDING */
+        document.getElementById("font-input").addEventListener("change", async function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                const fontBytes = await file.arrayBuffer();
+                const baseFontName = file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_");
+                const customFamilyName = `Custom_${baseFontName}`;
+
+                const fontFace = new FontFace(customFamilyName, fontBytes);
+                await fontFace.load();
+                document.fonts.add(fontFace);
+
+                customFonts[customFamilyName] = {
+                    bytes: fontBytes,
+                    family: customFamilyName
+                };
+
+                const opt = document.createElement("option");
+                opt.value = `'${customFamilyName}', serif`;
+                opt.innerText = `★ ${baseFontName}`;
+                toolFontFamily.prepend(opt);
+                toolFontFamily.value = opt.value;
+
+                toolFontFamily.dispatchEvent(new Event("change"));
+                selectedTextInfo.innerText = `Font "${baseFontName}" berhasil dimuat & siap digunakan!`;
+            } catch (err) {
+                alert("Gagal memuat font kustom: " + err.message);
+            }
+            this.value = "";
+        });
+
+        /* PASTE CLIPBOARD GLOBAL (Ctrl+V) */
+        window.addEventListener("paste", async (e) => {
+            if (!pdfDoc) return;
+            if (document.activeElement === liveEditor) return;
+
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            let handled = false;
+
+            for (let item of items) {
+                if (item.type.indexOf("image") !== -1) {
+                    const blob = item.getAsFile();
+                    const reader = new FileReader();
+                    reader.onload = (evt) => {
+                        insertImageObject(evt.target.result);
+                        selectedTextInfo.innerText = "Tangkapan layar/gambar stempel berhasil disisipkan!";
+                    };
+                    reader.readAsDataURL(blob);
+                    handled = true;
+                    break;
+                }
+            }
+
+            if (!handled) {
+                const text = e.clipboardData.getData("text");
+                if (text && text.trim().length > 0) {
+                    const patchData = {
+                        pdfX: 60,
+                        pdfY: 60,
+                        pdfWidth: Math.max(120, text.length * 7),
+                        pdfHeight: 24,
+                        originalWidthPt: 120,
+                        fontSizePt: parseFloat(toolFontSize.value) || 11,
+                        fontFamily: "'Times New Roman', Times, serif",
+                        isBold: toolBold.classList.contains("btn-primary"),
+                        isItalic: toolItalic.classList.contains("btn-primary"),
+                        align: activeState.align || "left",
+                        textColor: toolTextColor.value,
+                        color: toolColor.value,
+                        isBorderNone: true,
+                        bgColor: "#ffffff",
+                        isBgTransparent: false,
+                        isTextBox: false,
+                        borderWidthPt: 1.5,
+                        text: text
+                    };
+
+                    if (!pagePatches[pageNum]) pagePatches[pageNum] = [];
+                    pagePatches[pageNum].push(patchData);
+                    pushAction({ type: "edit_text", page: pageNum, data: patchData });
+                    pageWrapper.appendChild(createPatchDOM(patchData));
+                    handled = true;
+                }
+            }
+
+            if (handled) e.preventDefault();
+        });
+
+        /* STEMPEL CERDAS: TRANSPARANSI */
+        function makeImageBackgroundTransparent(dataUrl, callback) {
+            const img = new Image();
+            img.onload = () => {
+                const c = document.createElement("canvas");
+                c.width = img.width;
+                c.height = img.height;
+                const cx = c.getContext("2d");
+                cx.drawImage(img, 0, 0);
+
+                const imgData = cx.getImageData(0, 0, c.width, c.height);
+                const d = imgData.data;
+
+                for (let i = 0; i < d.length; i += 4) {
+                    const r = d[i], g = d[i + 1], b = d[i + 2];
+                    const brightness = (r * 0.299 + g * 0.587 + b * 0.114);
+                    if (brightness > 200) {
+                        const alphaFactor = (255 - brightness) / 55;
+                        d[i + 3] = Math.max(0, Math.floor(d[i + 3] * alphaFactor));
+                    }
+                }
+                cx.putImageData(imgData, 0, 0);
+                callback(c.toDataURL("image/png"));
+            };
+            img.src = dataUrl;
+        }
+
+        function insertImageObject(srcUrl) {
+            const imgData = {
+                src: srcUrl,
+                originalSrc: srcUrl,
+                pdfX: 60,
+                pdfY: 60,
+                pdfWidth: 150,
+                pdfHeight: 90,
+                isTransparent: false,
+                isDarken: true
+            };
+            if (!pageImages[pageNum]) pageImages[pageNum] = [];
+            pageImages[pageNum].push(imgData);
+            pushAction({ type: "add_image", page: pageNum, data: imgData });
+            renderImageElement(imgData);
+        }
+
+        /* PENGELOLAAN HALAMAN & REORDER */
+        async function addNewBlankPage() {
+            if (!sourcePdfBytes) {
+                alert("Dokumen PDF arsip belum berhasil dimuat.");
+                return;
+            }
+            const { PDFDocument, PageSizes } = window.PDFLib;
+            let pdfDocLib = sourcePdfBytes ? await PDFDocument.load(sourcePdfBytes) : await PDFDocument.create();
+
+            pdfDocLib.addPage(PageSizes.A4);
+            const newPdfBytes = await pdfDocLib.save();
+
+            const targetPage = pdfDoc ? pdfDoc.numPages + 1 : 1;
+            loadPdfBytes(newPdfBytes.buffer, () => {
+                pageNum = targetPage;
+                renderPage(pageNum);
+            });
+        }
+
+        async function deletePage(pageIndexToDelete) {
+            if (!pdfDoc || pdfDoc.numPages <= 1) {
+                alert("Dokumen harus memiliki minimal 1 halaman.");
+                return;
+            }
+            if (!confirm(`Hapus halaman ${pageIndexToDelete + 1}?`)) return;
+
+            const { PDFDocument } = window.PDFLib;
+            const pdfDocLib = await PDFDocument.load(sourcePdfBytes);
+            pdfDocLib.removePage(pageIndexToDelete);
+            const newPdfBytes = await pdfDocLib.save();
+
+            const shiftPages = (obj) => {
+                const newObj = {};
+                Object.keys(obj).forEach(key => {
+                    const k = parseInt(key);
+                    if (k < pageIndexToDelete + 1) {
+                        newObj[k] = obj[k];
+                    } else if (k > pageIndexToDelete + 1) {
+                        newObj[k - 1] = obj[k];
+                    }
+                });
+                return newObj;
+            };
+
+            pageRotations = shiftPages(pageRotations);
+            pageCrops = shiftPages(pageCrops);
+            pagePatches = shiftPages(pagePatches);
+            pageImages = shiftPages(pageImages);
+            pageShapes = shiftPages(pageShapes);
+            pageDrawings = shiftPages(pageDrawings);
+
+            loadPdfBytes(newPdfBytes.buffer, () => {
+                pageNum = Math.min(pageNum, pdfDoc.numPages);
+                renderPage(pageNum);
+            });
+        }
+
+        async function movePageOrder(fromIndex, toIndex) {
+            if (fromIndex === toIndex) return;
+
+            const { PDFDocument } = window.PDFLib;
+            const pdfDocLib = await PDFDocument.load(sourcePdfBytes);
+
+            const newPdf = await PDFDocument.create();
+            const totalPages = pdfDocLib.getPageCount();
+
+            let pageIndices = Array.from({ length: totalPages }, (_, i) => i);
+            const [item] = pageIndices.splice(fromIndex, 1);
+            pageIndices.splice(toIndex, 0, item);
+
+            const copiedPages = await newPdf.copyPages(pdfDocLib, pageIndices);
+            copiedPages.forEach(p => newPdf.addPage(p));
+            const newPdfBytes = await newPdf.save();
+
+            const remapData = (dataMap) => {
+                const tempMap = {};
+                pageIndices.forEach((oldIdx, newIdx) => {
+                    if (dataMap[oldIdx + 1]) tempMap[newIdx + 1] = dataMap[oldIdx + 1];
+                });
+                return tempMap;
+            };
+
+            pageRotations = remapData(pageRotations);
+            pageCrops = remapData(pageCrops);
+            pagePatches = remapData(pagePatches);
+            pageImages = remapData(pageImages);
+            pageShapes = remapData(pageShapes);
+            pageDrawings = remapData(pageDrawings);
+
+            loadPdfBytes(newPdfBytes.buffer, () => {
+                pageNum = toIndex + 1;
+                renderPage(pageNum);
+            });
+        }
+
+        function renderThumbnails() {
+            const container = document.getElementById("thumbnail-container");
+            container.innerHTML = "";
+            document.getElementById("page-count-badge").innerText = pdfDoc.numPages;
+
+            let draggedIndex = null;
+
+            for (let i = 1; i <= pdfDoc.numPages; i++) {
+                const pageIdx = i - 1;
+                const card = document.createElement("div");
+                card.className = `thumbnail-card p-2 border rounded bg-white shadow-sm d-flex align-items-center justify-content-between ${i === pageNum ? 'border-primary ring-1' : ''}`;
+                card.draggable = true;
+                card.dataset.index = pageIdx;
+
+                card.innerHTML = `
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-grip-vertical text-muted"></i>
+            <span class="fw-semibold small">Hal ${i}</span>
+          </div>
+          <button class="btn btn-sm btn-outline-danger border-0 p-1 py-0" title="Hapus Halaman">
+            <i class="bi bi-trash"></i>
+          </button>
+        `;
+
+                card.querySelector("button").onclick = (e) => {
+                    e.stopPropagation();
+                    deletePage(pageIdx);
+                };
+
+                card.onclick = () => {
+                    pageNum = i;
+                    renderPage(pageNum);
+                };
+
+                card.addEventListener("dragstart", (e) => {
+                    draggedIndex = pageIdx;
+                    card.classList.add("dragging");
+                    e.dataTransfer.setData("text/plain", pageIdx);
+                });
+
+                card.addEventListener("dragend", () => {
+                    card.classList.remove("dragging");
+                    document.querySelectorAll(".thumbnail-card").forEach(c => c.classList.remove("drag-over"));
+                });
+
+                card.addEventListener("dragover", (e) => {
+                    e.preventDefault();
+                    card.classList.add("drag-over");
+                });
+
+                card.addEventListener("dragleave", () => {
+                    card.classList.remove("drag-over");
+                });
+
+                card.addEventListener("drop", (e) => {
+                    e.preventDefault();
+                    card.classList.remove("drag-over");
+                    const targetIndex = pageIdx;
+                    if (draggedIndex !== null && draggedIndex !== targetIndex) {
+                        movePageOrder(draggedIndex, targetIndex);
+                    }
+                });
+
+                container.appendChild(card);
+            }
+        }
+
+        function updateThumbnailsActiveState() {
+            const container = document.getElementById("thumbnail-container");
+            const items = container.querySelectorAll(".thumbnail-card");
+            items.forEach((item, idx) => {
+                if (idx + 1 === pageNum) {
+                    item.classList.add("border-primary", "border-2");
+                } else {
+                    item.classList.remove("border-primary", "border-2");
+                }
+            });
+        }
+
+        /* PENGATURAN BENTUK & CROP */
+        function toggleCursorDrawShape(type) {
+            if (!pdfDoc) return alert("Buka atau buat dokumen PDF terlebih dahulu.");
+
+            if (cursorDrawType === type) {
+                cursorDrawType = null;
+            } else {
+                cursorDrawType = type;
+                if (currentDrawMode) toggleDrawMode(null);
+                if (activeState.targetElement) applyEdit();
+            }
+
+            const isShapeFamily = ['shape', 'circle', 'line', 'arrow'].includes(cursorDrawType);
+            btnShapeDropdown.classList.toggle("active", isShapeFamily);
+            if (btnInsertText) btnInsertText.classList.toggle("active", cursorDrawType === 'inserttext');
+            btnInsertTextbox.classList.toggle("active", cursorDrawType === 'textbox');
+            btnInsertWhiteout.classList.toggle("active", cursorDrawType === 'whiteout');
+            btnCropPage.classList.toggle("active", cursorDrawType === 'crop');
+            pageWrapper.classList.toggle("draw-shape-mode", !!cursorDrawType && cursorDrawType !== 'inserttext');
+            pageWrapper.classList.toggle("insert-text-mode", cursorDrawType === 'inserttext');
+
+            if (cursorDrawType === 'shape') {
+                currentShapeIcon.className = "bi bi-square fs-5 text-secondary";
+                selectedTextInfo.innerText = "➕ Mode Kotak: Tarik mouse di PDF untuk membuat kotak.";
+            } else if (cursorDrawType === 'circle') {
+                currentShapeIcon.className = "bi bi-circle fs-5 text-primary";
+                selectedTextInfo.innerText = "⭕ Mode Lingkaran: Tarik mouse di PDF untuk membuat lingkaran/elips.";
+            } else if (cursorDrawType === 'line') {
+                currentShapeIcon.className = "bi bi-slash-lg fs-5 text-dark";
+                selectedTextInfo.innerText = "📏 Mode Garis: Tarik mouse di PDF untuk membuat garis lurus.";
+            } else if (cursorDrawType === 'arrow') {
+                currentShapeIcon.className = "bi bi-arrow-up-right fs-5 text-danger";
+                selectedTextInfo.innerText = "➡️ Mode Tanda Panah: Tarik mouse di PDF untuk membuat tanda panah.";
+            } else if (cursorDrawType === 'inserttext') {
+                selectedTextInfo.innerText = "I Mode Sisipkan Teks: Klik di mana saja pada PDF untuk menaruh teks (latar transparan).";
+            } else if (cursorDrawType === 'textbox') {
+                selectedTextInfo.innerText = "➕ Mode Kotak Teks: Tarik mouse di PDF untuk membuat area teks (latar transparan).";
+            } else if (cursorDrawType === 'whiteout') {
+                selectedTextInfo.innerText = "⬜ Mode Whiteout: Tarik area yang ingin disensor/ditutup putih.";
+            } else if (cursorDrawType === 'crop') {
+                selectedTextInfo.innerText = "✂️ Mode Crop Halaman: Tarik kotak area halaman yang ingin dipertahankan.";
+            } else {
+                selectedTextInfo.innerText = "(Pilih objek untuk mengedit properti)";
+            }
+        }
+
+        pageWrapper.addEventListener("mousedown", (e) => {
+            if (!cursorDrawType || e.target.closest(".editor-btn-tool")) return;
+            if (e.target.closest(".btn-delete-node") || e.target.closest(".drag-center-handle") || e.target.closest(".resize-handle") || e.target.closest(".stamp-tools-bar")) return;
+
+            const rect = pageWrapper.getBoundingClientRect();
+            cursorShapeStartX = e.clientX - rect.left;
+            cursorShapeStartY = e.clientY - rect.top;
+            isCursorDrawingShape = true;
+
+            shapePreview.style.borderRadius = cursorDrawType === 'circle' ? '50%' : '0px';
+            shapePreview.style.borderColor = cursorDrawType === 'crop' ? '#dc3545' : 'var(--accent-blue)';
+            shapePreview.style.backgroundColor = cursorDrawType === 'crop' ? 'rgba(220, 53, 69, 0.15)' : 'rgba(13, 110, 253, 0.15)';
+            shapePreview.style.left = cursorShapeStartX + "px";
+            shapePreview.style.top = cursorShapeStartY + "px";
+            shapePreview.style.width = "0px";
+            shapePreview.style.height = "0px";
+            shapePreview.style.display = (cursorDrawType === 'inserttext') ? "none" : "block";
+        });
+
+        window.addEventListener("mousemove", (e) => {
+            if (!isCursorDrawingShape || !cursorDrawType) return;
+            const rect = pageWrapper.getBoundingClientRect();
+            const currentX = e.clientX - rect.left;
+            const currentY = e.clientY - rect.top;
+
+            const left = Math.min(cursorShapeStartX, currentX);
+            const top = Math.min(cursorShapeStartY, currentY);
+            const width = Math.abs(currentX - cursorShapeStartX);
+            const height = Math.abs(currentY - cursorShapeStartY);
+
+            shapePreview.style.left = left + "px";
+            shapePreview.style.top = top + "px";
+            shapePreview.style.width = width + "px";
+            shapePreview.style.height = height + "px";
+        });
+
+        window.addEventListener("mouseup", (e) => {
+            if (!isCursorDrawingShape || !cursorDrawType) return;
+            isCursorDrawingShape = false;
+            shapePreview.style.display = "none";
+
+            const rect = pageWrapper.getBoundingClientRect();
+            const endX = e.clientX - rect.left;
+            const endY = e.clientY - rect.top;
+
+            const left = Math.min(cursorShapeStartX, endX);
+            const top = Math.min(cursorShapeStartY, endY);
+            let width = Math.abs(endX - cursorShapeStartX);
+            let height = Math.abs(endY - cursorShapeStartY);
+
+            const curType = cursorDrawType;
+
+            if (curType === 'crop') {
+                if (width > 30 && height > 30) {
+                    if (confirm("Potong / Crop halaman ini ke batas area yang Anda pilih?")) {
+                        applyCropToPage(pageNum, left / currentScale, top / currentScale, width / currentScale, height / currentScale);
+                    }
+                }
+                toggleCursorDrawShape(null);
+                return;
+            }
+
+            if (curType === 'inserttext') {
+                const fontSizePt = parseFloat(toolFontSize.value) || 11;
+                const fontSizePx = fontSizePt * currentScale;
+                const boxHeightPx = Math.max(14, fontSizePx * 1.1);
+                const boxWidthPx = width >= 20 ? width : Math.max(60, 60 * currentScale);
+                const boxLeftPx = Math.max(0, width >= 20 ? left : (cursorShapeStartX - 2));
+                const boxTopPx = Math.max(0, (height >= 15 ? top : (cursorShapeStartY - (fontSizePx * 0.65))));
+
+                toggleCursorDrawShape(null);
+
+                activeState.targetElement = { dataset: {} };
+                activeState.text = "";
+                activeState.fontSizePt = fontSizePt;
+                activeState.fontFamily = "'Times New Roman', Times, serif";
+                activeState.isBold = toolBold.classList.contains("btn-primary");
+                activeState.isItalic = toolItalic.classList.contains("btn-primary");
+                activeState.align = activeState.align || "left";
+                activeState.textColor = toolTextColor.value || "#000000";
+                activeState.color = toolColor.value || "#000000";
+                activeState.isBorderNone = true;
+                activeState.bgColor = "transparent";
+                activeState.isBgTransparent = true;
+                activeState.originalWidthPt = boxWidthPx / currentScale;
+                activeState.isTextBox = false;
+                activeState.left = boxLeftPx;
+                activeState.top = boxTopPx;
+                activeState.width = boxWidthPx;
+                activeState.height = boxHeightPx;
+
+                syncToolbarUI();
+                liveEditor.innerText = "";
+                liveEditor.style.display = "block";
+                liveEditor.style.left = boxLeftPx + "px";
+                liveEditor.style.top = boxTopPx + "px";
+                liveEditor.style.minWidth = "24px";
+                liveEditor.style.width = "auto";
+                liveEditor.style.minHeight = "0px";
+                liveEditor.style.height = "auto";
+                renderActiveStyles();
+                setTimeout(() => liveEditor.focus(), 10);
+                return;
+            }
+
+            if (width < 10) width = cursorDrawType === 'whiteout' ? 80 : 100;
+            if (height < 10) height = cursorDrawType === 'whiteout' ? 24 : (['line', 'arrow'].includes(cursorDrawType) ? 30 : 60);
+
+            if (['shape', 'circle', 'line', 'arrow', 'whiteout'].includes(curType)) {
+                const isWhiteout = curType === 'whiteout';
+                const shapeData = {
+                    type: curType === 'shape' ? 'rect' : curType,
+                    pdfX: left / currentScale,
+                    pdfY: top / currentScale,
+                    pdfWidth: width / currentScale,
+                    pdfHeight: height / currentScale,
+                    borderWidthPt: isWhiteout ? 0 : (parseFloat(drawThickness.value) || 1.5),
+                    color: isWhiteout ? "#ffffff" : toolColor.value,
+                    isBorderNone: isWhiteout ? true : toolBorderNone.checked,
+                    bgColor: isWhiteout ? "#ffffff" : toolBgColor.value,
+                    isBgTransparent: isWhiteout ? false : toolBgTransparent.checked,
+                    isRedaction: isWhiteout
+                };
+
+                if (!pageShapes[pageNum]) pageShapes[pageNum] = [];
+                pageShapes[pageNum].push(shapeData);
+                pushAction({ type: "add_shape", page: pageNum, data: shapeData });
+                renderShapeElement(shapeData);
+            } else if (curType === 'textbox') {
+                const patchData = {
+                    pdfX: left / currentScale,
+                    pdfY: top / currentScale,
+                    pdfWidth: Math.max(width / currentScale, 60),
+                    pdfHeight: Math.max(height / currentScale, 24),
+                    originalWidthPt: Math.max(width / currentScale, 60),
+                    fontSizePt: parseFloat(toolFontSize.value) || 11,
+                    fontFamily: "'Times New Roman', Times, serif",
+                    isBold: toolBold.classList.contains("btn-primary"),
+                    isItalic: toolItalic.classList.contains("btn-primary"),
+                    align: activeState.align || "left",
+                    textColor: toolTextColor.value,
+                    color: toolColor.value,
+                    isBorderNone: toolBorderNone.checked,
+                    bgColor: "transparent",
+                    isBgTransparent: true,
+                    isTextBox: true,
+                    borderWidthPt: 1.5,
+                    text: "Teks..."
+                };
+
+                if (!pagePatches[pageNum]) pagePatches[pageNum] = [];
+                pagePatches[pageNum].push(patchData);
+                pushAction({ type: "edit_text", page: pageNum, data: patchData });
+                const newBox = createPatchDOM(patchData);
+                pageWrapper.appendChild(newBox);
+                setActiveBox(newBox, patchData);
+            }
+
+            toggleCursorDrawShape(null);
+        });
+
+        function applyCropToPage(pNum, cropX, cropY, cropW, cropH) {
+            pageCrops[pNum] = { x: cropX, y: cropY, width: cropW, height: cropH };
+            renderPage(pNum);
+            selectedTextInfo.innerText = `Halaman ${pNum} berhasil di-crop!`;
+        }
+
+        function renderShapeElement(data) {
+            const box = document.createElement("div");
+            box.className = "shape-box";
+            const sType = data.type || (data.isRedaction ? 'whiteout' : 'rect');
+
+            if (data.isRedaction) box.classList.add("redaction-box");
+            if (sType === 'circle') box.classList.add("shape-circle");
+            if (sType === 'line') box.classList.add("shape-line");
+            if (sType === 'arrow') box.classList.add("shape-arrow");
+
+            box.style.left = (data.pdfX * currentScale) + "px";
+            box.style.top = (data.pdfY * currentScale) + "px";
+            box.style.width = (data.pdfWidth * currentScale) + "px";
+            box.style.height = (data.pdfHeight * currentScale) + "px";
+
+            const strokeCol = data.isBorderNone ? "transparent" : (data.color || "#000000");
+            const bgCol = data.isBgTransparent ? "transparent" : (data.bgColor || "#ffffff");
+            const bWidth = ((data.borderWidthPt || 1.5) * currentScale);
+
+            if (sType === 'rect' || sType === 'circle' || data.isRedaction) {
+                box.style.borderColor = strokeCol;
+                box.style.borderWidth = bWidth + "px";
+                box.style.backgroundColor = bgCol;
+            } else if (sType === 'line') {
+                box.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="0" y1="100" x2="100" y2="0" stroke="${strokeCol}" stroke-width="${Math.max(bWidth, 2)}" vector-effect="non-scaling-stroke" /></svg>`;
+            } else if (sType === 'arrow') {
+                const markerId = "arrow-" + Math.random().toString(36).substring(2, 9);
+                box.innerHTML = `
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <defs>
+              <marker id="${markerId}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M 0 0 L 8 4 L 0 8 z" fill="${strokeCol}" />
+              </marker>
+            </defs>
+            <line x1="0" y1="100" x2="100" y2="0" stroke="${strokeCol}" stroke-width="${Math.max(bWidth, 2)}" vector-effect="non-scaling-stroke" marker-end="url(#${markerId})" />
+          </svg>
+        `;
+            }
+
+            box.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+                setActiveBox(box, data);
+            });
+
+            const delBtn = document.createElement("div");
+            delBtn.className = "btn-delete-node";
+            delBtn.innerHTML = "×";
+            delBtn.title = "Hapus Bentuk Objek";
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                const arr = pageShapes[pageNum];
+                const idx = arr.indexOf(data);
+                if (idx !== -1) arr.splice(idx, 1);
+                box.remove();
+                pushAction({ type: "delete_shape", page: pageNum, data: data });
+            };
+            box.appendChild(delBtn);
+
+            const moveHandle = document.createElement("div");
+            moveHandle.className = "drag-center-handle";
+            moveHandle.title = "Geser posisi (Klik & Tarik)";
+            moveHandle.innerHTML = '<i class="bi bi-arrows-move"></i>';
+            box.appendChild(moveHandle);
+
+            const handleTL = document.createElement("div");
+            handleTL.className = "resize-handle top-left";
+            box.appendChild(handleTL);
+
+            const handleTR = document.createElement("div");
+            handleTR.className = "resize-handle top-right";
+            box.appendChild(handleTR);
+
+            const handleBL = document.createElement("div");
+            handleBL.className = "resize-handle bottom-left";
+            box.appendChild(handleBL);
+
+            const handleBR = document.createElement("div");
+            handleBR.className = "resize-handle bottom-right";
+            box.appendChild(handleBR);
+
+            pageWrapper.appendChild(box);
+
+            setupNativeDrag(moveHandle, box, data);
+            setupNativeResize(handleBR, box, data, "bottom-right");
+            setupNativeResize(handleBL, box, data, "bottom-left");
+            setupNativeResize(handleTL, box, data, "top-left");
+            setupNativeResize(handleTR, box, data, "top-right");
+        }
+
+        function restorePageShapes() {
+            (pageShapes[pageNum] || []).forEach(data => renderShapeElement(data));
+        }
+
+        /* WORKSPACE SELECTION & STATE */
+        function setActiveBox(boxElement, dataRef = null) {
+            document.querySelectorAll(".text-patch-box, .draggable-image-box, .shape-box").forEach(el => {
+                if (el !== boxElement) el.classList.remove("active");
+            });
+            if (boxElement) {
+                boxElement.classList.add("active");
+                selectedObjectData = dataRef;
+                selectedDomElement = boxElement;
+                if (dataRef) {
+                    if (dataRef.fontSizePt !== undefined) toolFontSize.value = Math.round(dataRef.fontSizePt).toString();
+                    if (dataRef.fontFamily !== undefined) toolFontFamily.value = dataRef.fontFamily;
+
+                    const isB = !!dataRef.isBold;
+                    const isI = !!dataRef.isItalic;
+                    toolBold.classList.toggle("btn-primary", isB);
+                    toolBold.classList.toggle("btn-outline-secondary", !isB);
+                    toolItalic.classList.toggle("btn-primary", isI);
+                    toolItalic.classList.toggle("btn-outline-secondary", !isI);
+
+                    if (dataRef.align !== undefined) updateAlignButtons(dataRef.align);
+                    if (dataRef.textColor !== undefined) toolTextColor.value = dataRef.textColor;
+                    if (dataRef.bgColor !== undefined) {
+                        toolBgColor.value = dataRef.bgColor || "#ffffff";
+                        toolBgTransparent.checked = !!dataRef.isBgTransparent;
+                    }
+                    if (dataRef.color !== undefined) toolColor.value = dataRef.color;
+                    toolBorderNone.checked = !!dataRef.isBorderNone;
+                    if (dataRef.borderWidthPt !== undefined) drawThickness.value = dataRef.borderWidthPt.toString();
+                    if (dataRef.text) {
+                        const bTxt = isB ? " | Bold" : "";
+                        const iTxt = isI ? " | Italic" : "";
+                        selectedTextInfo.innerText = `Teks: "${dataRef.text.trim().substring(0, 20)}" | ${dataRef.fontSizePt}pt${bTxt}${iTxt} (Gunakan tombol Panah untuk menggeser)`;
+                    } else {
+                        selectedTextInfo.innerText = `Objek dipilih (Gunakan tombol Panah untuk menggeser)`;
+                    }
+                }
+            } else {
+                selectedObjectData = null;
+                selectedDomElement = null;
+                selectedTextInfo.innerText = "(Pilih objek untuk mengedit properti)";
+            }
+        }
+
+        document.addEventListener("pointerdown", (e) => {
+            if (cursorDrawType) return;
+            if (e.target.closest(".text-patch-box") || e.target.closest(".draggable-image-box") || e.target.closest(".shape-box") || mainHeader.contains(e.target) || e.target === liveEditor) {
+                return;
+            }
+            setActiveBox(null);
+        });
+
+        mainHeader.addEventListener("mousedown", (e) => {
+            const allowedTags = ["INPUT", "SELECT", "OPTION"];
+            if (activeState.targetElement && !allowedTags.includes(e.target.tagName)) {
+                e.preventDefault();
+            }
+        });
+
+        function pushAction(action) {
+            undoStack.push(action);
+            redoStack.length = 0;
+            updateUndoRedoUI();
+        }
+
+        function updateUndoRedoUI() {
+            btnUndo.disabled = undoStack.length === 0;
+            btnRedo.disabled = redoStack.length === 0;
+        }
+
+        function performUndo() {
+            if (undoStack.length === 0) return;
+            const action = undoStack.pop();
+            redoStack.push(action);
+
+            if (action.type === "edit_text" || action.type === "delete_text") {
+                const arr = pagePatches[action.page] || [];
+                const idx = arr.indexOf(action.data);
+                if (action.type === "edit_text" && idx !== -1) arr.splice(idx, 1);
+                if (action.type === "delete_text") arr.push(action.data);
+                if (action.page === pageNum) renderPage(pageNum);
+            } else if (action.type === "add_image" || action.type === "delete_image") {
+                const arr = pageImages[action.page] || [];
+                const idx = arr.indexOf(action.data);
+                if (action.type === "add_image" && idx !== -1) arr.splice(idx, 1);
+                if (action.type === "delete_image") arr.push(action.data);
+                if (action.page === pageNum) renderPage(pageNum);
+            } else if (action.type === "add_shape" || action.type === "delete_shape") {
+                const arr = pageShapes[action.page] || [];
+                const idx = arr.indexOf(action.data);
+                if (action.type === "add_shape" && idx !== -1) arr.splice(idx, 1);
+                if (action.type === "delete_shape") arr.push(action.data);
+                if (action.page === pageNum) renderPage(pageNum);
+            } else if (action.type === "add_stroke") {
+                const arr = pageDrawings[action.page] || [];
+                const idx = arr.indexOf(action.data);
+                if (idx !== -1) arr.splice(idx, 1);
+                if (action.page === pageNum) redrawDirectCanvas();
+            } else if (action.type === "erase_stroke") {
+                if (!pageDrawings[action.page]) pageDrawings[action.page] = [];
+                pageDrawings[action.page].push(action.data);
+                if (action.page === pageNum) redrawDirectCanvas();
+            } else if (action.type === "rotate_page") {
+                pageRotations[action.page] = (action.oldRotation || 0);
+                if (action.page === pageNum) renderPage(pageNum);
+            }
+            updateUndoRedoUI();
+        }
+
+        function performRedo() {
+            if (redoStack.length === 0) return;
+            const action = redoStack.pop();
+            undoStack.push(action);
+
+            if (action.type === "edit_text") {
+                if (!pagePatches[action.page]) pagePatches[action.page] = [];
+                pagePatches[action.page].push(action.data);
+                if (action.page === pageNum) renderPage(pageNum);
+            } else if (action.type === "add_image") {
+                if (!pageImages[action.page]) pageImages[action.page] = [];
+                pageImages[action.page].push(action.data);
+                if (action.page === pageNum) renderPage(pageNum);
+            } else if (action.type === "add_shape") {
+                if (!pageShapes[action.page]) pageShapes[action.page] = [];
+                pageShapes[action.page].push(action.data);
+                if (action.page === pageNum) renderPage(pageNum);
+            } else if (action.type === "add_stroke") {
+                if (!pageDrawings[action.page]) pageDrawings[action.page] = [];
+                pageDrawings[action.page].push(action.data);
+                if (action.page === pageNum) redrawDirectCanvas();
+            } else if (action.type === "erase_stroke") {
+                const arr = pageDrawings[action.page] || [];
+                const idx = arr.indexOf(action.data);
+                if (idx !== -1) arr.splice(idx, 1);
+                if (action.page === pageNum) redrawDirectCanvas();
+            } else if (action.type === "rotate_page") {
+                pageRotations[action.page] = action.newRotation;
+                if (action.page === pageNum) renderPage(pageNum);
+            }
+            updateUndoRedoUI();
+        }
+
+        /* SHORTCUT KEYBOARD */
+        window.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "z") {
+                e.preventDefault();
+                performUndo();
+                return;
+            } else if ((e.ctrlKey || e.metaKey) && e.key === "y") {
+                e.preventDefault();
+                performRedo();
+                return;
+            }
+
+            if (e.key === "Escape") {
+                if (cursorDrawType) toggleCursorDrawShape(null);
+                return;
+            }
+
+            if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+                const isEditingText = (liveEditor.style.display !== "none" && document.activeElement === liveEditor);
+                const isInputActive = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+                if (isEditingText || isInputActive) return;
+
+                if (selectedObjectData && selectedDomElement) {
+                    e.preventDefault();
+                    const stepPt = e.shiftKey ? 10 : 1;
+                    let dx = 0;
+                    let dy = 0;
+
+                    if (e.key === "ArrowLeft") dx = -stepPt;
+                    else if (e.key === "ArrowRight") dx = stepPt;
+                    else if (e.key === "ArrowUp") dy = -stepPt;
+                    else if (e.key === "ArrowDown") dy = stepPt;
+
+                    selectedObjectData.pdfX = (selectedObjectData.pdfX || 0) + dx;
+                    selectedObjectData.pdfY = (selectedObjectData.pdfY || 0) + dy;
+
+                    selectedDomElement.style.left = (selectedObjectData.pdfX * currentScale) + "px";
+                    selectedDomElement.style.top = (selectedObjectData.pdfY * currentScale) + "px";
+                }
+            }
+        });
+
+        function triggerOpenPdf() {
+            const isSecure = window.isSecureContext && !!window.showOpenFilePicker;
+            if (isSecure) {
+                window.showOpenFilePicker({
+                    types: [{ description: 'Dokumen PDF', accept: { 'application/pdf': ['.pdf'] } }],
+                    multiple: false
+                }).then(async ([handle]) => {
+                    originalFileHandle = handle;
+                    const file = await handle.getFile();
+                    originalFileName = file.name;
+                    const arrayBuffer = await file.arrayBuffer();
+                    loadPdfBytes(arrayBuffer);
+                }).catch(err => {
+                    if (err.name !== 'AbortError') {
+                        document.getElementById("file-input").click();
+                    }
+                });
+            } else {
+                document.getElementById("file-input").click();
+            }
+        }
+
+        document.getElementById("file-input").addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            originalFileName = file.name;
+            originalFileHandle = null;
+
+            const reader = new FileReader();
+            reader.onload = function () {
+                loadPdfBytes(this.result);
+            };
+            reader.readAsArrayBuffer(file);
+            this.value = "";
+        });
+
+        function loadPdfBytes(arrayBuffer, callback = null) {
+            const typedArray = new Uint8Array(arrayBuffer);
+            sourcePdfBytes = typedArray.slice();
+            pdfjsLib.getDocument({ data: typedArray }).promise.then((pdf) => {
+                pdfDoc = pdf;
+                document.getElementById("btnSavePdf").disabled = false;
+                const nameEl = document.getElementById("header-file-name");
+                if (nameEl) {
+                    nameEl.textContent = originalFileName;
+                    nameEl.title = originalFileName;
+                    nameEl.classList.remove("text-secondary");
+                }
+                if (!callback) pageNum = 1;
+                emptyState.style.display = "none";
+                pageWrapper.style.display = "block";
+                renderThumbnails();
+                if (callback) {
+                    callback();
+                } else {
+                    renderPage(pageNum);
+                }
+            }).catch(err => alert("Gagal membaca PDF: " + err.message));
+        }
+
+        /* MAPPER FONT ASLI DOKUMEN */
+        function mapFont(name) {
+            const fn = (name || "").toLowerCase();
+            if (fn.includes("times") || fn.includes("serif") || fn.includes("roman")) return "'Times New Roman', Times, serif";
+            if (fn.includes("courier") || fn.includes("mono")) return "'Courier New', monospace";
+            if (fn.includes("segoe")) return "'Segoe UI', sans-serif";
+            if (fn.includes("calibri")) return "Calibri, sans-serif";
+            return "var(--font-ui-standard)";
+        }
+
+        function rotateCurrentPage() {
+            if (!pdfDoc) return alert("Buka dokumen PDF terlebih dahulu.");
+            cancelEdit();
+            setActiveBox(null);
+
+            const oldRot = pageRotations[pageNum] || 0;
+            const newRot = (oldRot + 90) % 360;
+            pageRotations[pageNum] = newRot;
+
+            pushAction({
+                type: "rotate_page",
+                page: pageNum,
+                oldRotation: oldRot,
+                newRotation: newRot
+            });
+
+            renderPage(pageNum);
+        }
+
+        /* RENDER HALAMAN BERSIH (TANPA TIMPAAN OTOMATIS) */
+        function renderPage(num) {
+            if (!pdfDoc) return;
+            cancelEdit();
+
+            pdfDoc.getPage(num).then((page) => {
+                const rotationAngle = ((page.rotate || 0) + (pageRotations[num] || 0)) % 360;
+                let viewport = page.getViewport({ scale: currentScale, rotation: rotationAngle });
+                dpr = window.devicePixelRatio || 1;
+
+                const crop = pageCrops[num];
+                let renderWidth = viewport.width;
+                let renderHeight = viewport.height;
+                let cropOffsetX = 0;
+                let cropOffsetY = 0;
+
+                if (crop) {
+                    renderWidth = crop.width * currentScale;
+                    renderHeight = crop.height * currentScale;
+                    cropOffsetX = crop.x * currentScale;
+                    cropOffsetY = crop.y * currentScale;
+                }
+
+                canvas.width = Math.floor(renderWidth * dpr);
+                canvas.height = Math.floor(renderHeight * dpr);
+                canvas.style.width = Math.floor(renderWidth) + "px";
+                canvas.style.height = Math.floor(renderHeight) + "px";
+
+                directCanvas.width = Math.floor(renderWidth * dpr);
+                directCanvas.height = Math.floor(renderHeight * dpr);
+                directCanvas.style.width = Math.floor(renderWidth) + "px";
+                directCanvas.style.height = Math.floor(renderHeight) + "px";
+
+                pageWrapper.style.width = Math.floor(renderWidth) + "px";
+                pageWrapper.style.height = Math.floor(renderHeight) + "px";
+
+                textOverlay.innerHTML = "";
+                textOverlay.style.width = Math.floor(renderWidth) + "px";
+                textOverlay.style.height = Math.floor(renderHeight) + "px";
+
+                pageWrapper.querySelectorAll(".draggable-image-box, .text-patch-box, .shape-box").forEach(el => el.remove());
+
+                const renderContext = {
+                    canvasContext: ctx,
+                    viewport: viewport,
+                    transform: [dpr, 0, 0, dpr, -cropOffsetX * dpr, -cropOffsetY * dpr]
+                };
+
+                page.render(renderContext).promise.then(() => {
+                    return page.getTextContent();
+                }).then((textContent) => {
+                    setupVectorCells(textContent, viewport, cropOffsetX, cropOffsetY);
+                    restorePageShapes();
+                    restorePagePatches();
+                    restorePageImages();
+                    redrawDirectCanvas();
+                });
+
+                document.getElementById("page-num-lbl").innerText = `${num} / ${pdfDoc.numPages}`;
+                updateThumbnailsActiveState();
+            });
+        }
+
+        /* TEKS DI-CLICK BARU MENJADI OBJEK INTERAKTIF (TIDAK BERTUMPUK) */
+        function setupVectorCells(textContent, viewport, offsetX = 0, offsetY = 0) {
+            textContent.items.forEach((item) => {
+                const str = (item.str || "").trim();
+                if (!str) return;
+
+                const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+                const fontHeight = Math.hypot(item.transform[2], item.transform[3]);
+                const posX = tx[4] - offsetX;
+                const posY = (tx[5] - (fontHeight * currentScale)) - offsetY;
+
+                if (posX < -50 || posY < -50) return;
+
+                const cell = document.createElement("div");
+                cell.className = "text-cell";
+                cell.style.left = Math.floor(posX) + "px";
+                cell.style.top = Math.floor(posY) + "px";
+
+                const measuredWidth = Math.max(Math.ceil(item.width * currentScale), 20);
+                cell.style.width = measuredWidth + "px";
+                cell.style.height = Math.ceil(fontHeight * currentScale * 1.2) + "px";
+
+                const fontName = item.fontName || "";
+                const { isBold, isItalic } = detectFontStyles(fontName, item);
+
+                cell.dataset.text = item.str;
+                cell.dataset.pt = fontHeight.toFixed(1);
+                cell.dataset.italic = isItalic ? "true" : "false";
+                cell.dataset.bold = isBold ? "true" : "false";
+                cell.dataset.family = mapFont(fontName);
+                cell.dataset.widthPt = (item.width).toFixed(1);
+
+                // KLIK UNTUK MENGEDIT DAN MENJADIKAN OBJEK RESIZABLE
+                cell.addEventListener("click", (e) => {
+                    if (currentDrawMode || cursorDrawType) return;
+                    e.stopPropagation();
+
+                    // Konversi teks ini menjadi objek patch interaktif
+                    const patchData = {
+                        pdfX: posX / currentScale,
+                        pdfY: posY / currentScale,
+                        pdfWidth: Math.max(item.width, str.length * fontHeight * 0.6),
+                        pdfHeight: Math.max(fontHeight * 1.35, 16),
+                        originalWidthPt: item.width,
+                        fontSizePt: parseFloat(fontHeight.toFixed(1)) || 11,
+                        fontFamily: "'Times New Roman', Times, serif",
+                        isBold: isBold,
+                        isItalic: isItalic,
+                        align: "left",
+                        textColor: "#000000",
+                        color: "#000000",
+                        isBorderNone: true,
+                        bgColor: "#ffffff",
+                        isBgTransparent: false,
+                        isTextBox: false,
+                        borderWidthPt: 1.5,
+                        text: item.str
+                    };
+
+                    if (!pagePatches[pageNum]) pagePatches[pageNum] = [];
+                    pagePatches[pageNum].push(patchData);
+                    pushAction({ type: "edit_text", page: pageNum, data: patchData });
+
+                    const newBox = createPatchDOM(patchData);
+                    pageWrapper.appendChild(newBox);
+                    setActiveBox(newBox, patchData);
+
+                    cell.remove(); // Hapus trigger klik transparan
+                });
+
+                textOverlay.appendChild(cell);
+            });
+        }
+
+        function createPatchDOM(data) {
+            const box = document.createElement("div");
+            box.className = "text-patch-box";
+            if (data.isTextBox) {
+                box.classList.add("has-border");
+                box.style.borderColor = data.isBorderNone ? "transparent" : (data.color || "#000000");
+                box.style.borderWidth = ((data.borderWidthPt || 1.5) * currentScale) + "px";
+            }
+            box.style.left = (data.pdfX * currentScale) + "px";
+            box.style.top = (data.pdfY * currentScale) + "px";
+            box.style.width = (data.pdfWidth * currentScale) + "px";
+            box.style.height = (data.pdfHeight * currentScale) + "px";
+            box.style.backgroundColor = data.isBgTransparent ? "transparent" : (data.bgColor || "#ffffff");
+
+            box.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+                setActiveBox(box, data);
+            });
+
+            const delBtn = document.createElement("div");
+            delBtn.className = "btn-delete-node";
+            delBtn.innerHTML = "×";
+            delBtn.title = "Hapus Objek Teks";
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                deletePatch(data, box);
+            };
+            box.appendChild(delBtn);
+
+            const moveHandle = document.createElement("div");
+            moveHandle.className = "drag-center-handle";
+            moveHandle.title = "Geser posisi (Klik & Tarik)";
+            moveHandle.innerHTML = '<i class="bi bi-arrows-move"></i>';
+            box.appendChild(moveHandle);
+
+            const handleTL = document.createElement("div");
+            handleTL.className = "resize-handle top-left";
+            box.appendChild(handleTL);
+
+            const handleTR = document.createElement("div");
+            handleTR.className = "resize-handle top-right";
+            box.appendChild(handleTR);
+
+            const handleBL = document.createElement("div");
+            handleBL.className = "resize-handle bottom-left";
+            box.appendChild(handleBL);
+
+            const handleBR = document.createElement("div");
+            handleBR.className = "resize-handle bottom-right";
+            box.appendChild(handleBR);
+
+            const content = document.createElement("div");
+            content.className = "text-patch-content";
+            content.style.fontSize = (data.fontSizePt * currentScale) + "px";
+            content.style.fontFamily = data.fontFamily || "'Times New Roman', Times, serif";
+            content.style.fontWeight = data.isBold ? "700" : "400";
+            content.style.fontStyle = data.isItalic ? "italic" : "normal";
+            content.style.textAlign = data.align || "left";
+            content.style.color = data.textColor || data.color || "#000000";
+            content.innerText = data.text;
+
+            content.addEventListener("dblclick", (e) => {
+                if (currentDrawMode || cursorDrawType) return;
+                e.stopPropagation();
+                deletePatch(data, box, false);
+
+                activeState.targetElement = { dataset: {} };
+                activeState.text = data.text;
+                activeState.fontSizePt = data.fontSizePt;
+                activeState.fontFamily = data.fontFamily || "'Times New Roman', Times, serif";
+                activeState.isBold = !!data.isBold;
+                activeState.isItalic = !!data.isItalic;
+                activeState.align = data.align || "left";
+                activeState.textColor = data.textColor || data.color || "#000000";
+                activeState.color = data.color;
+                activeState.isBorderNone = !!data.isBorderNone;
+                activeState.bgColor = data.bgColor || "transparent";
+                activeState.isBgTransparent = (data.isBgTransparent !== undefined) ? !!data.isBgTransparent : true;
+                activeState.originalWidthPt = data.originalWidthPt || data.pdfWidth;
+                activeState.isTextBox = !!data.isTextBox;
+
+                activeState.left = data.pdfX * currentScale;
+                activeState.top = data.pdfY * currentScale;
+                activeState.width = data.pdfWidth * currentScale;
+                activeState.height = data.pdfHeight * currentScale;
+
+                syncToolbarUI();
+
+                liveEditor.innerText = activeState.text;
+                liveEditor.style.display = "block";
+                liveEditor.style.left = activeState.left + "px";
+                liveEditor.style.top = activeState.top + "px";
+                liveEditor.style.width = activeState.width + "px";
+                liveEditor.style.height = activeState.height + "px";
+
+                renderActiveStyles();
+                liveEditor.focus();
+                placeCaretAtEnd(liveEditor);
+            });
+
+            box.appendChild(content);
+
+            setupNativeDrag(moveHandle, box, data);
+            setupNativeResize(handleBR, box, data, "bottom-right");
+            setupNativeResize(handleBL, box, data, "bottom-left");
+            setupNativeResize(handleTL, box, data, "top-left");
+            setupNativeResize(handleTR, box, data, "top-right");
+
+            return box;
+        }
+
+        function insertText() {
+            toggleCursorDrawShape('inserttext');
+        }
+
+        function placeCaretAtEnd(el) {
+            const range = document.createRange();
+            const sel = window.getSelection();
+            range.selectNodeContents(el);
+            range.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+
+        function updateAlignButtons(alignVal) {
+            toolAlignLeft.classList.toggle("active", alignVal === "left");
+            toolAlignCenter.classList.toggle("active", alignVal === "center");
+            toolAlignRight.classList.toggle("active", alignVal === "right");
+        }
+
+        function syncToolbarUI() {
+            toolFontSize.value = Math.round(activeState.fontSizePt).toString();
+            toolFontFamily.value = activeState.fontFamily || "'Times New Roman', Times, serif";
+
+            toolBold.classList.toggle("btn-primary", !!activeState.isBold);
+            toolBold.classList.toggle("btn-outline-secondary", !activeState.isBold);
+            toolItalic.classList.toggle("btn-primary", !!activeState.isItalic);
+            toolItalic.classList.toggle("btn-outline-secondary", !activeState.isItalic);
+
+            updateAlignButtons(activeState.align || "left");
+            toolTextColor.value = activeState.textColor || "#000000";
+            toolColor.value = activeState.color || "#000000";
+            toolBorderNone.checked = !!activeState.isBorderNone;
+            toolBgColor.value = activeState.bgColor || "#ffffff";
+            toolBgTransparent.checked = activeState.isBgTransparent;
+        }
+
+        function renderActiveStyles() {
+            liveEditor.style.fontSize = (activeState.fontSizePt * currentScale) + "px";
+            liveEditor.style.fontFamily = activeState.fontFamily || "'Times New Roman', Times, serif";
+            liveEditor.style.fontWeight = activeState.isBold ? "700" : "400";
+            liveEditor.style.fontStyle = activeState.isItalic ? "italic" : "normal";
+            liveEditor.style.textAlign = activeState.align || "left";
+            liveEditor.style.color = activeState.textColor || "#000000";
+            liveEditor.style.backgroundColor = activeState.isBgTransparent ? "transparent" : (activeState.bgColor || "#ffffff");
+
+            const bText = activeState.isBold ? " | Bold" : "";
+            const iText = activeState.isItalic ? " | Italic" : "";
+            selectedTextInfo.innerText = `Edit: "${liveEditor.innerText.trim().substring(0, 20)}" | ${activeState.fontSizePt}pt${bText}${iText}`;
+        }
+
+        toolFontSize.onchange = function () {
+            const newPt = parseFloat(this.value);
+            activeState.fontSizePt = newPt;
+            renderActiveStyles();
+
+            if (selectedObjectData && selectedDomElement && selectedDomElement.classList.contains("text-patch-box")) {
+                selectedObjectData.fontSizePt = newPt;
+                const txtEl = selectedDomElement.querySelector(".text-patch-content");
+                if (txtEl) txtEl.style.fontSize = (newPt * currentScale) + "px";
+                const minH = Math.max(selectedDomElement.offsetHeight, (newPt * 1.35) * currentScale);
+                selectedDomElement.style.height = minH + "px";
+                selectedObjectData.pdfHeight = minH / currentScale;
+                selectedTextInfo.innerText = `Teks: "${selectedObjectData.text.trim().substring(0, 25)}" | ${newPt}pt`;
+            }
+            if (liveEditor.style.display !== "none") liveEditor.focus();
+        };
+
+        toolFontFamily.onchange = function () {
+            activeState.fontFamily = this.value;
+            renderActiveStyles();
+            if (selectedObjectData && selectedDomElement && selectedDomElement.classList.contains("text-patch-box")) {
+                selectedObjectData.fontFamily = this.value;
+                const txtEl = selectedDomElement.querySelector(".text-patch-content");
+                if (txtEl) txtEl.style.fontFamily = this.value;
+            }
+            if (liveEditor.style.display !== "none") liveEditor.focus();
+        };
+
+        toolBold.onclick = function () {
+            activeState.isBold = !activeState.isBold;
+            this.classList.toggle("btn-primary", activeState.isBold);
+            this.classList.toggle("btn-outline-secondary", !activeState.isBold);
+            renderActiveStyles();
+            if (selectedObjectData && selectedDomElement && selectedDomElement.classList.contains("text-patch-box")) {
+                selectedObjectData.isBold = activeState.isBold;
+                const txtEl = selectedDomElement.querySelector(".text-patch-content");
+                if (txtEl) txtEl.style.fontWeight = activeState.isBold ? "700" : "400";
+            }
+            if (liveEditor.style.display !== "none") liveEditor.focus();
+        };
+
+        toolItalic.onclick = function () {
+            activeState.isItalic = !activeState.isItalic;
+            this.classList.toggle("btn-primary", activeState.isItalic);
+            this.classList.toggle("btn-outline-secondary", !activeState.isItalic);
+            renderActiveStyles();
+            if (selectedObjectData && selectedDomElement && selectedDomElement.classList.contains("text-patch-box")) {
+                selectedObjectData.isItalic = activeState.isItalic;
+                const txtEl = selectedDomElement.querySelector(".text-patch-content");
+                if (txtEl) txtEl.style.fontStyle = activeState.isItalic ? "italic" : "normal";
+            }
+            if (liveEditor.style.display !== "none") liveEditor.focus();
+        };
+
+        function setAlignment(alignMode) {
+            activeState.align = alignMode;
+            updateAlignButtons(alignMode);
+            renderActiveStyles();
+
+            if (selectedObjectData && selectedDomElement && selectedDomElement.classList.contains("text-patch-box")) {
+                selectedObjectData.align = alignMode;
+                const txtEl = selectedDomElement.querySelector(".text-patch-content");
+                if (txtEl) txtEl.style.textAlign = alignMode;
+            }
+            if (liveEditor.style.display !== "none") liveEditor.focus();
+        }
+
+        toolAlignLeft.onclick = () => setAlignment("left");
+        toolAlignCenter.onclick = () => setAlignment("center");
+        toolAlignRight.onclick = () => setAlignment("right");
+
+        toolTextColor.oninput = function () {
+            activeState.textColor = this.value;
+            renderActiveStyles();
+            if (selectedObjectData && selectedDomElement && selectedDomElement.classList.contains("text-patch-box")) {
+                selectedObjectData.textColor = this.value;
+                const txtEl = selectedDomElement.querySelector(".text-patch-content");
+                if (txtEl) txtEl.style.color = this.value;
+            }
+        };
+
+        toolColor.oninput = function () {
+            activeState.color = this.value;
+            if (selectedObjectData && selectedDomElement) {
+                selectedObjectData.color = this.value;
+                if (!selectedObjectData.isBorderNone) {
+                    selectedDomElement.style.borderColor = this.value;
+                    const svgLines = selectedDomElement.querySelectorAll("line, path");
+                    svgLines.forEach(l => {
+                        if (l.tagName === 'line') l.setAttribute("stroke", this.value);
+                        if (l.tagName === 'path') l.setAttribute("fill", this.value);
+                    });
+                }
+            }
+        };
+
+        toolBorderNone.onchange = function () {
+            activeState.isBorderNone = this.checked;
+            if (selectedObjectData && selectedDomElement) {
+                selectedObjectData.isBorderNone = this.checked;
+                selectedDomElement.style.borderColor = this.checked ? "transparent" : (selectedObjectData.color || "#000000");
+            }
+        };
+
+        toolBgColor.oninput = function () {
+            activeState.bgColor = this.value;
+            renderActiveStyles();
+            if (selectedObjectData && selectedDomElement) {
+                selectedObjectData.bgColor = this.value;
+                if (!selectedObjectData.isBgTransparent) {
+                    selectedDomElement.style.backgroundColor = this.value;
+                }
+            }
+        };
+
+        toolBgTransparent.onchange = function () {
+            activeState.isBgTransparent = this.checked;
+            renderActiveStyles();
+            if (selectedObjectData && selectedDomElement) {
+                selectedObjectData.isBgTransparent = this.checked;
+                selectedDomElement.style.backgroundColor = this.checked ? "transparent" : (selectedObjectData.bgColor || "#ffffff");
+            }
+        };
+
+        drawThickness.onchange = function () {
+            if (selectedObjectData && selectedDomElement) {
+                selectedObjectData.borderWidthPt = parseFloat(this.value) || 1.5;
+                if (selectedDomElement.classList.contains("shape-box") || selectedDomElement.classList.contains("has-border")) {
+                    selectedDomElement.style.borderWidth = (selectedObjectData.borderWidthPt * currentScale) + "px";
+                    const svgLines = selectedDomElement.querySelectorAll("line");
+                    svgLines.forEach(l => l.setAttribute("stroke-width", Math.max(selectedObjectData.borderWidthPt * currentScale, 2).toString()));
+                }
+            }
+        };
+
+        toolDeleteActive.onclick = () => {
+            if (activeState.targetElement) {
+                liveEditor.innerText = "";
+                applyEdit();
+            } else if (selectedObjectData) {
+                const sArr = pageShapes[pageNum] || [];
+                const sIdx = sArr.indexOf(selectedObjectData);
+                if (sIdx !== -1) {
+                    sArr.splice(sIdx, 1);
+                    pushAction({ type: "delete_shape", page: pageNum, data: selectedObjectData });
+                    renderPage(pageNum);
+                    return;
+                }
+
+                const pArr = pagePatches[pageNum] || [];
+                const pIdx = pArr.indexOf(selectedObjectData);
+                if (pIdx !== -1) {
+                    pArr.splice(pIdx, 1);
+                    pushAction({ type: "delete_text", page: pageNum, data: selectedObjectData });
+                    renderPage(pageNum);
+                    return;
+                }
+
+                const iArr = pageImages[pageNum] || [];
+                const iIdx = iArr.indexOf(selectedObjectData);
+                if (iIdx !== -1) {
+                    iArr.splice(iIdx, 1);
+                    pushAction({ type: "delete_image", page: pageNum, data: selectedObjectData });
+                    renderPage(pageNum);
+                    return;
+                }
+            }
+        };
+
+        liveEditor.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") cancelEdit();
+        });
+
+        document.addEventListener("pointerdown", (e) => {
+            if (!activeState.targetElement || cursorDrawType) return;
+            if (mainHeader.contains(e.target) || e.target === liveEditor) return;
+            applyEdit();
+        });
+
+        function applyEdit() {
+            if (!activeState.targetElement) return;
+
+            const ptScale = 1 / currentScale;
+            const textVal = liveEditor.innerText.trim();
+
+            if (activeState.targetElement.dataset && activeState.targetElement.dataset.isNew) {
+                activeState.targetElement.remove();
+            }
+
+            let committedPatch = null;
+            if (textVal.length > 0) {
+                const calculatedWidthPt = Math.max(
+                    (liveEditor.scrollWidth + 10) * ptScale,
+                    activeState.originalWidthPt || 0,
+                    30
+                );
+
+                const calculatedHeightPt = Math.max(
+                    liveEditor.offsetHeight * ptScale,
+                    activeState.fontSizePt * 1.35
+                );
+
+                const patchData = {
+                    pdfX: activeState.left * ptScale,
+                    pdfY: activeState.top * ptScale,
+                    pdfWidth: calculatedWidthPt,
+                    pdfHeight: calculatedHeightPt,
+                    originalWidthPt: activeState.originalWidthPt,
+                    fontSizePt: activeState.fontSizePt,
+                    fontFamily: activeState.fontFamily || "'Times New Roman', Times, serif",
+                    isBold: activeState.isBold,
+                    isItalic: activeState.isItalic,
+                    align: activeState.align || "left",
+                    textColor: activeState.textColor || "#000000",
+                    color: activeState.color,
+                    isBorderNone: activeState.isBorderNone,
+                    bgColor: activeState.bgColor || "transparent",
+                    isBgTransparent: (activeState.isBgTransparent !== undefined) ? !!activeState.isBgTransparent : true,
+                    isTextBox: activeState.isTextBox,
+                    borderWidthPt: parseFloat(drawThickness.value) || 1.5,
+                    text: liveEditor.innerText
+                };
+
+                if (!pagePatches[pageNum]) pagePatches[pageNum] = [];
+                pagePatches[pageNum].push(patchData);
+                pushAction({ type: "edit_text", page: pageNum, data: patchData });
+                committedPatch = patchData;
+            }
+
+            cancelEdit();
+            restorePagePatches();
+            if (committedPatch) {
+                const boxes = pageWrapper.querySelectorAll(".text-patch-box");
+                const lastBox = boxes[boxes.length - 1];
+                if (lastBox) setActiveBox(lastBox, committedPatch);
+            }
+        }
+
+        function setupNativeResize(handleElement, targetBox, dataObj, cornerType) {
+            let isResizing = false;
+            let startX, startY;
+            let initLeft, initTop, initWidth, initHeight;
+
+            function onResizeDown(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                setActiveBox(targetBox, dataObj);
+                isResizing = true;
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                startX = clientX;
+                startY = clientY;
+                initLeft = parseFloat(targetBox.style.left) || 0;
+                initTop = parseFloat(targetBox.style.top) || 0;
+                initWidth = targetBox.offsetWidth;
+                initHeight = targetBox.offsetHeight;
+
+                document.addEventListener("mousemove", onResizeMove);
+                document.addEventListener("mouseup", onResizeUp);
+                document.addEventListener("touchmove", onResizeMove, { passive: false });
+                document.addEventListener("touchend", onResizeUp);
+            }
+
+            function onResizeMove(e) {
+                if (!isResizing) return;
+                e.preventDefault();
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                const deltaX = clientX - startX;
+                const deltaY = clientY - startY;
+
+                let newW = initWidth;
+                let newH = initHeight;
+                let newL = initLeft;
+                let newT = initTop;
+
+                if (cornerType === "bottom-right") {
+                    newW = Math.max(24, initWidth + deltaX);
+                    newH = Math.max(16, initHeight + deltaY);
+                } else if (cornerType === "bottom-left") {
+                    newW = Math.max(24, initWidth - deltaX);
+                    newH = Math.max(16, initHeight + deltaY);
+                    newL = initLeft + (initWidth - newW);
+                } else if (cornerType === "top-left") {
+                    newW = Math.max(24, initWidth - deltaX);
+                    newH = Math.max(16, initHeight - deltaY);
+                    newL = initLeft + (initWidth - newW);
+                    newT = initTop + (initHeight - newH);
+                } else if (cornerType === "top-right") {
+                    newW = Math.max(24, initWidth + deltaX);
+                    newH = Math.max(16, initHeight - deltaY);
+                    newT = initTop + (initHeight - newH);
+                }
+
+                targetBox.style.width = newW + "px";
+                targetBox.style.height = newH + "px";
+                targetBox.style.left = newL + "px";
+                targetBox.style.top = newT + "px";
+
+                dataObj.pdfX = newL / currentScale;
+                dataObj.pdfY = newT / currentScale;
+                dataObj.pdfWidth = newW / currentScale;
+                dataObj.pdfHeight = newH / currentScale;
+            }
+
+            function onResizeUp() {
+                isResizing = false;
+                document.removeEventListener("mousemove", onResizeMove);
+                document.removeEventListener("mouseup", onResizeUp);
+                document.removeEventListener("touchmove", onResizeMove);
+                document.removeEventListener("touchend", onResizeUp);
+            }
+
+            handleElement.addEventListener("mousedown", onResizeDown);
+            handleElement.addEventListener("touchstart", onResizeDown, { passive: false });
+        }
+
+        function setupNativeDrag(handleElement, targetBox, dataObj) {
+            let isDragging = false;
+            let startX, startY;
+            let initLeft, initTop;
+
+            function onPointerDown(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                setActiveBox(targetBox, dataObj);
+                isDragging = true;
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                startX = clientX;
+                startY = clientY;
+                initLeft = parseFloat(targetBox.style.left) || 0;
+                initTop = parseFloat(targetBox.style.top) || 0;
+
+                document.addEventListener("mousemove", onPointerMove);
+                document.addEventListener("mouseup", onPointerUp);
+                document.addEventListener("touchmove", onPointerMove, { passive: false });
+                document.addEventListener("touchend", onPointerUp);
+            }
+
+            function onPointerMove(e) {
+                if (!isDragging) return;
+                e.preventDefault();
+
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                const deltaX = clientX - startX;
+                const deltaY = clientY - startY;
+
+                const newLeft = initLeft + deltaX;
+                const newTop = initTop + deltaY;
+
+                targetBox.style.left = newLeft + "px";
+                targetBox.style.top = newTop + "px";
+
+                dataObj.pdfX = newLeft / currentScale;
+                dataObj.pdfY = newTop / currentScale;
+            }
+
+            function onPointerUp() {
+                isDragging = false;
+                document.removeEventListener("mousemove", onPointerMove);
+                document.removeEventListener("mouseup", onPointerUp);
+                document.removeEventListener("touchmove", onPointerMove);
+                document.removeEventListener("touchend", onPointerUp);
+            }
+
+            handleElement.addEventListener("mousedown", onPointerDown);
+            handleElement.addEventListener("touchstart", onPointerDown, { passive: false });
+        }
+
+        function deletePatch(data, boxElement, logUndo = true) {
+            const arr = pagePatches[pageNum] || [];
+            const idx = arr.indexOf(data);
+            if (idx !== -1) arr.splice(idx, 1);
+            boxElement.remove();
+
+            if (logUndo) {
+                pushAction({ type: "delete_text", page: pageNum, data: data });
+            }
+        }
+
+        function restorePagePatches() {
+            pageWrapper.querySelectorAll(".text-patch-box").forEach(p => p.remove());
+            (pagePatches[pageNum] || []).forEach(data => {
+                pageWrapper.appendChild(createPatchDOM(data));
+            });
+        }
+
+        function cancelEdit() {
+            if (activeState.targetElement && activeState.targetElement.dataset && activeState.targetElement.dataset.isNew) {
+                activeState.targetElement.remove();
+            }
+            liveEditor.style.display = "none";
+            activeState.targetElement = null;
+            selectedTextInfo.innerText = "(Pilih objek untuk mengedit properti)";
+        }
+
+        function prevPage() { if (pageNum > 1) { pageNum--; renderPage(pageNum); } }
+        function nextPage() { if (pdfDoc && pageNum < pdfDoc.numPages) { pageNum++; renderPage(pageNum); } }
+        function zoomIn() { currentScale += 0.2; renderPage(pageNum); }
+        function zoomOut() { if (currentScale > 0.6) { currentScale -= 0.2; renderPage(pageNum); } }
+
+        document.getElementById("img-input").addEventListener("change", function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                insertImageObject(evt.target.result);
+            };
+            reader.readAsDataURL(file);
+            this.value = "";
+        });
+
+        function renderImageElement(data) {
+            const box = document.createElement("div");
+            box.className = "draggable-image-box";
+            if (data.isDarken) box.classList.add("stamp-darker");
+
+            box.style.width = (data.pdfWidth * currentScale) + "px";
+            box.style.height = (data.pdfHeight * currentScale) + "px";
+            box.style.left = (data.pdfX * currentScale) + "px";
+            box.style.top = (data.pdfY * currentScale) + "px";
+
+            box.addEventListener("pointerdown", (e) => {
+                e.stopPropagation();
+                setActiveBox(box, data);
+            });
+
+            const stampBar = document.createElement("div");
+            stampBar.className = "stamp-tools-bar";
+            stampBar.innerHTML = `
+        <button class="btn btn-xs btn-outline-primary py-0 px-1 d-flex align-items-center" style="font-size: 10px; height: 22px;" title="Hapus Background Putih Kertas (Auto Transparan)">
+          <i class="bi bi-magic me-1"></i> Transparan
+        </button>
+        <button class="btn btn-xs ${data.isDarken ? 'btn-dark' : 'btn-outline-secondary'} py-0 px-1 d-flex align-items-center" style="font-size: 10px; height: 22px;" title="Mode Gelap / Darken (Multiply)">
+          <i class="bi bi-circle-half me-1"></i> Darken
+        </button>
+      `;
+
+            const [btnTrans, btnDarken] = stampBar.querySelectorAll("button");
+
+            btnTrans.onclick = (e) => {
+                e.stopPropagation();
+                if (!data.isTransparent) {
+                    makeImageBackgroundTransparent(data.originalSrc, (transUrl) => {
+                        data.src = transUrl;
+                        data.isTransparent = true;
+                        img.src = transUrl;
+                        btnTrans.classList.replace("btn-outline-primary", "btn-primary");
+                    });
+                } else {
+                    data.src = data.originalSrc;
+                    data.isTransparent = false;
+                    img.src = data.originalSrc;
+                    btnTrans.classList.replace("btn-primary", "btn-outline-primary");
+                }
+            };
+
+            btnDarken.onclick = (e) => {
+                e.stopPropagation();
+                data.isDarken = !data.isDarken;
+                box.classList.toggle("stamp-darker", data.isDarken);
+                btnDarken.className = `btn btn-xs ${data.isDarken ? 'btn-dark' : 'btn-outline-secondary'} py-0 px-1 d-flex align-items-center`;
+            };
+
+            box.appendChild(stampBar);
+
+            const delBtn = document.createElement("div");
+            delBtn.className = "btn-delete-node";
+            delBtn.innerHTML = "×";
+            delBtn.title = "Hapus Objek";
+            delBtn.onclick = (e) => {
+                e.stopPropagation();
+                const arr = pageImages[pageNum];
+                const idx = arr.indexOf(data);
+                if (idx !== -1) arr.splice(idx, 1);
+                box.remove();
+                pushAction({ type: "delete_image", page: pageNum, data: data });
+            };
+            box.appendChild(delBtn);
+
+            const moveHandle = document.createElement("div");
+            moveHandle.className = "drag-center-handle";
+            moveHandle.title = "Geser posisi (Klik & Tarik)";
+            moveHandle.innerHTML = '<i class="bi bi-arrows-move"></i>';
+            box.appendChild(moveHandle);
+
+            const handleTL = document.createElement("div");
+            handleTL.className = "resize-handle top-left";
+            box.appendChild(handleTL);
+
+            const handleTR = document.createElement("div");
+            handleTR.className = "resize-handle top-right";
+            box.appendChild(handleTR);
+
+            const handleBL = document.createElement("div");
+            handleBL.className = "resize-handle bottom-left";
+            box.appendChild(handleBL);
+
+            const handleBR = document.createElement("div");
+            handleBR.className = "resize-handle bottom-right";
+            box.appendChild(handleBR);
+
+            const img = document.createElement("img");
+            img.src = data.src;
+            box.appendChild(img);
+
+            pageWrapper.appendChild(box);
+
+            setupNativeDrag(moveHandle, box, data);
+            setupNativeResize(handleBR, box, data, "bottom-right");
+            setupNativeResize(handleBL, box, data, "bottom-left");
+            setupNativeResize(handleTL, box, data, "top-left");
+            setupNativeResize(handleTR, box, data, "top-right");
+        }
+
+        function restorePageImages() {
+            (pageImages[pageNum] || []).forEach(data => renderImageElement(data));
+        }
+
+        /* ENGINE PENSIL, STABILO & PENGHAPUS GORESAN */
+        let currentStroke = null;
+
+        function toggleDrawMode(mode) {
+            if (!pdfDoc) return alert("Buka dokumen PDF terlebih dahulu.");
+
+            if (currentDrawMode === mode) {
+                currentDrawMode = null;
+            } else {
+                currentDrawMode = mode;
+                if (cursorDrawType) toggleCursorDrawShape(null);
+            }
+
+            btnDrawMode.classList.toggle("active", currentDrawMode === 'pen');
+            btnHighlighterMode.classList.toggle("active", currentDrawMode === 'highlighter');
+            btnEraserMode.classList.toggle("active", currentDrawMode === 'eraser');
+
+            directCanvas.classList.toggle("drawing-active", !!currentDrawMode);
+            directCanvas.classList.toggle("mode-pen", currentDrawMode === 'pen');
+            directCanvas.classList.toggle("mode-highlighter", currentDrawMode === 'highlighter');
+            directCanvas.classList.toggle("mode-eraser", currentDrawMode === 'eraser');
+
+            if (currentDrawMode === 'pen') {
+                cancelEdit();
+                setActiveBox(null);
+                selectedTextInfo.innerText = "✍️ Mode Pensil AKTIF";
+            } else if (currentDrawMode === 'highlighter') {
+                cancelEdit();
+                setActiveBox(null);
+                selectedTextInfo.innerText = "🖍️ Mode Stabilo AKTIF";
+            } else if (currentDrawMode === 'eraser') {
+                cancelEdit();
+                setActiveBox(null);
+                selectedTextInfo.innerText = "🧹 Mode Penghapus Goresan Pensil/Stabilo AKTIF (Klik/Tarik pada garis)";
+            } else {
+                selectedTextInfo.innerText = "(Pilih objek untuk mengedit properti)";
+            }
+        }
+
+        function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+            const l2 = (x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1);
+            if (l2 === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+        }
+
+        function getDirectPos(e) {
+            const rect = directCanvas.getBoundingClientRect();
+            const clientX = (e.touches && e.touches.length > 0) ? e.touches[0].clientX : e.clientX;
+            const clientY = (e.touches && e.touches.length > 0) ? e.touches[0].clientY : e.clientY;
+
+            const scaleX = directCanvas.clientWidth > 0 ? (directCanvas.width / dpr) / directCanvas.clientWidth : 1;
+            const scaleY = directCanvas.clientHeight > 0 ? (directCanvas.height / dpr) / directCanvas.clientHeight : 1;
+
+            return {
+                x: (clientX - rect.left) * scaleX,
+                y: (clientY - rect.top) * scaleY
+            };
+        }
+
+        function eraseStrokeAt(pos) {
+            const strokes = pageDrawings[pageNum] || [];
+            if (strokes.length === 0) return;
+
+            const baseThickness = parseFloat(drawThickness.value) || 1.5;
+            const eraserRadiusPt = Math.max(14, baseThickness * 3.5);
+
+            const erasePdfX = pos.x / currentScale;
+            const erasePdfY = pos.y / currentScale;
+            let hasErasedAny = false;
+
+            for (let i = strokes.length - 1; i >= 0; i--) {
+                const s = strokes[i];
+                const threshold = (s.widthPt / 2) + eraserRadiusPt;
+                let isHit = false;
+
+                if (s.points.length === 1) {
+                    const dist = Math.hypot(erasePdfX - s.points[0].pdfX, erasePdfY - s.points[0].pdfY);
+                    if (dist <= threshold) isHit = true;
+                } else {
+                    for (let j = 0; j < s.points.length - 1; j++) {
+                        const p1 = s.points[j];
+                        const p2 = s.points[j + 1];
+                        const dist = pointToSegmentDistance(erasePdfX, erasePdfY, p1.pdfX, p1.pdfY, p2.pdfX, p2.pdfY);
+                        if (dist <= threshold) {
+                            isHit = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (isHit) {
+                    const removed = strokes.splice(i, 1)[0];
+                    pushAction({ type: "erase_stroke", page: pageNum, data: removed });
+                    hasErasedAny = true;
+                }
+            }
+
+            if (hasErasedAny) {
+                redrawDirectCanvas();
+            }
+        }
+
+        function drawSmoothCurve(context, pts, isHighlight, strokeColor, strokeWidth) {
+            if (pts.length < 2) return;
+            context.save();
+            context.beginPath();
+
+            if (isHighlight) {
+                context.globalCompositeOperation = "multiply";
+                context.globalAlpha = 0.45;
+                context.lineCap = "round";
+                context.lineJoin = "round";
+            } else {
+                context.globalCompositeOperation = "source-over";
+                context.globalAlpha = 1.0;
+                context.lineCap = "round";
+                context.lineJoin = "round";
+            }
+
+            context.strokeStyle = strokeColor;
+            context.lineWidth = strokeWidth;
+
+            context.moveTo(pts[0].x, pts[0].y);
+
+            for (let i = 1; i < pts.length - 1; i++) {
+                const xc = (pts[i].x + pts[i + 1].x) / 2;
+                const yc = (pts[i].y + pts[i + 1].y) / 2;
+                context.quadraticCurveTo(pts[i].x, pts[i].y, xc, yc);
+            }
+
+            if (pts.length > 1) {
+                const last = pts[pts.length - 1];
+                context.lineTo(last.x, last.y);
+            }
+
+            context.stroke();
+            context.restore();
+        }
+
+        function redrawDirectCanvas() {
+            directCtx.clearRect(0, 0, directCanvas.width, directCanvas.height);
+            const strokes = pageDrawings[pageNum] || [];
+
+            strokes.forEach(stroke => {
+                if (stroke.points.length < 2) return;
+                const pts = stroke.points.map(p => ({
+                    x: p.pdfX * currentScale * dpr,
+                    y: p.pdfY * currentScale * dpr
+                }));
+                drawSmoothCurve(directCtx, pts, stroke.isHighlighter, stroke.color, stroke.widthPt * currentScale * dpr);
+            });
+        }
+
+        function clearCurrentPageDrawings() {
+            if (!pdfDoc) return;
+            if (pageDrawings[pageNum] && pageDrawings[pageNum].length > 0) {
+                pageDrawings[pageNum] = [];
+                redrawDirectCanvas();
+            }
+        }
+
+        function startDirectDraw(e) {
+            if (!currentDrawMode) return;
+            e.preventDefault();
+            const pos = getDirectPos(e);
+
+            if (currentDrawMode === 'eraser') {
+                isDirectDrawing = true;
+                eraseStrokeAt(pos);
+                return;
+            }
+
+            isDirectDrawing = true;
+            const isHighlighter = currentDrawMode === 'highlighter';
+            const widthVal = isHighlighter
+                ? (parseFloat(drawThickness.value) < 6 ? 14 : parseFloat(drawThickness.value))
+                : parseFloat(drawThickness.value);
+
+            currentStroke = {
+                color: isHighlighter && toolColor.value === "#000000" ? "#ffeb3b" : toolColor.value,
+                widthPt: widthVal,
+                isHighlighter: isHighlighter,
+                points: [{ pdfX: pos.x / currentScale, pdfY: pos.y / currentScale }]
+            };
+        }
+
+        function directDrawMove(e) {
+            if (!isDirectDrawing || !currentDrawMode) return;
+            e.preventDefault();
+            const pos = getDirectPos(e);
+
+            if (currentDrawMode === 'eraser') {
+                eraseStrokeAt(pos);
+                return;
+            }
+
+            if (!currentStroke) return;
+            currentStroke.points.push({ pdfX: pos.x / currentScale, pdfY: pos.y / currentScale });
+            redrawDirectCanvas();
+
+            const pts = currentStroke.points.map(p => ({
+                x: p.pdfX * currentScale * dpr,
+                y: p.pdfY * currentScale * dpr
+            }));
+            drawSmoothCurve(directCtx, pts, currentStroke.isHighlighter, currentStroke.color, currentStroke.widthPt * currentScale * dpr);
+        }
+
+        function stopDirectDraw(e) {
+            if (!isDirectDrawing) return;
+            isDirectDrawing = false;
+
+            if (currentDrawMode === 'eraser') return;
+
+            if (currentStroke && currentStroke.points.length >= 2) {
+                if (!pageDrawings[pageNum]) pageDrawings[pageNum] = [];
+                pageDrawings[pageNum].push(currentStroke);
+                pushAction({ type: "add_stroke", page: pageNum, data: currentStroke });
+            }
+            currentStroke = null;
+            redrawDirectCanvas();
+        }
+
+        directCanvas.addEventListener("mousedown", startDirectDraw);
+        directCanvas.addEventListener("mousemove", directDrawMove);
+        window.addEventListener("mouseup", stopDirectDraw);
+
+        directCanvas.addEventListener("touchstart", startDirectDraw, { passive: false });
+        directCanvas.addEventListener("touchmove", directDrawMove, { passive: false });
+        window.addEventListener("touchend", stopDirectDraw);
+
+        function getRevisionFileName(fileName) {
+            if (!fileName) return "Dokumen_r.pdf";
+            const lastDotIndex = fileName.lastIndexOf(".");
+            if (lastDotIndex === -1) return `${fileName}_r.pdf`;
+            const base = fileName.substring(0, lastDotIndex);
+            const ext = fileName.substring(lastDotIndex);
+            return `${base}_r${ext}`;
+        }
+
+        /* RENDER TEKS DENGAN PROTOKOL BOLD & ITALIC PERSIS */
+        function renderTextPatchToCanvas(patch, renderDpr = 3.0) {
+            const c = document.createElement("canvas");
+            c.width = Math.ceil(patch.pdfWidth * renderDpr);
+            c.height = Math.ceil(patch.pdfHeight * renderDpr);
+            const cx = c.getContext("2d");
+
+            cx.scale(renderDpr, renderDpr);
+
+            if (!patch.isBgTransparent) {
+                cx.fillStyle = patch.bgColor || "#ffffff";
+                cx.fillRect(0, 0, patch.pdfWidth, patch.pdfHeight);
+            }
+
+            if (patch.isTextBox && !patch.isBorderNone) {
+                cx.strokeStyle = patch.color || "#000000";
+                cx.lineWidth = patch.borderWidthPt || 1.5;
+                cx.strokeRect(0, 0, patch.pdfWidth, patch.pdfHeight);
+            }
+
+            const fontFam = patch.fontFamily || "'Times New Roman', Times, serif";
+            const fontStyleStr = patch.isItalic ? "italic " : "normal ";
+            const fontWeightStr = patch.isBold ? "bold " : "normal ";
+
+            cx.font = `${fontStyleStr}${fontWeightStr}${patch.fontSizePt}px ${fontFam}`;
+            cx.fillStyle = patch.textColor || patch.color || "#000000";
+            cx.textBaseline = "middle";
+
+            let textX = 2;
+            if (patch.align === "center") {
+                cx.textAlign = "center";
+                textX = patch.pdfWidth / 2;
+            } else if (patch.align === "right") {
+                cx.textAlign = "right";
+                textX = patch.pdfWidth - 4;
+            } else {
+                cx.textAlign = "left";
+            }
+
+            cx.fillText(patch.text, textX, patch.pdfHeight / 2);
+            return c.toDataURL("image/png");
+        }
+
+        /* SIMPAN PDF KE FILE ASLI DENGAN CROP DAN STEMPEL BLEND */
+        async function saveToPdf() {
+            if (!pdfDoc || !sourcePdfBytes || !window.PDFLib) return;
+            cancelEdit();
+            setActiveBox(null);
+
+            const saveButton = document.getElementById("btnSavePdf");
+            if (saveButton.disabled) return;
+            saveButton.disabled = true;
+            try {
+                const { PDFDocument, rgb, degrees } = window.PDFLib;
+                const outputPdf = await PDFDocument.load(sourcePdfBytes);
+
+                function toPdfColor(hex) {
+                    const val = (hex || "#000000").replace("#", "");
+                    const bigint = parseInt(val.length === 3 ? val.split("").map(c => c + c).join("") : val, 16);
+                    return rgb(((bigint >> 16) & 255) / 255, ((bigint >> 8) & 255) / 255, (bigint & 255) / 255);
+                }
+
+                const pages = outputPdf.getPages();
+
+                for (let pIdx = 0; pIdx < pages.length; pIdx++) {
+                    const pNum = pIdx + 1;
+                    const page = pages[pIdx];
+
+                    const existingRot = page.getRotation().angle || 0;
+                    const additionalRot = pageRotations[pNum] || 0;
+                    const finalRotation = (existingRot + additionalRot) % 360;
+                    page.setRotation(degrees(finalRotation));
+
+                    const { width: pageWidth, height: pageHeight } = page.getSize();
+
+                    // 1. Ekspor Bentuk Geometris
+                    const shapes = pageShapes[pNum] || [];
+                    for (const shape of shapes) {
+                        const x = shape.pdfX;
+                        const y = pageHeight - (shape.pdfY + shape.pdfHeight);
+                        const sType = shape.type || (shape.isRedaction ? 'whiteout' : 'rect');
+                        const strokeColor = toPdfColor(shape.color);
+                        const fillColor = toPdfColor(shape.isRedaction ? "#ffffff" : (shape.bgColor || "#ffffff"));
+                        const bThickness = shape.borderWidthPt || 1.5;
+
+                        if (sType === 'rect' || sType === 'whiteout') {
+                            const rectConfig = { x: x, y: y, width: shape.pdfWidth, height: shape.pdfHeight };
+                            if (!shape.isBorderNone && !shape.isRedaction) {
+                                rectConfig.borderColor = strokeColor;
+                                rectConfig.borderWidth = bThickness;
+                            }
+                            if (!shape.isBgTransparent || shape.isRedaction) {
+                                rectConfig.color = fillColor;
+                            }
+                            if (rectConfig.color || rectConfig.borderColor) {
+                                page.drawRectangle(rectConfig);
+                            }
+                        } else if (sType === 'circle') {
+                            const ellipseConfig = {
+                                x: x + (shape.pdfWidth / 2),
+                                y: y + (shape.pdfHeight / 2),
+                                xScale: shape.pdfWidth / 2,
+                                yScale: shape.pdfHeight / 2
+                            };
+                            if (!shape.isBorderNone) {
+                                ellipseConfig.borderColor = strokeColor;
+                                ellipseConfig.borderWidth = bThickness;
+                            }
+                            if (!shape.isBgTransparent) {
+                                ellipseConfig.color = fillColor;
+                            }
+                            if (ellipseConfig.color || ellipseConfig.borderColor) {
+                                page.drawEllipse(ellipseConfig);
+                            }
+                        } else if (sType === 'line' || sType === 'arrow') {
+                            const startX = x;
+                            const startY = y;
+                            const endX = x + shape.pdfWidth;
+                            const endY = y + shape.pdfHeight;
+
+                            page.drawLine({
+                                start: { x: startX, y: startY },
+                                end: { x: endX, y: endY },
+                                thickness: bThickness,
+                                color: strokeColor
+                            });
+
+                            if (sType === 'arrow') {
+                                const angle = Math.atan2(endY - startY, endX - startX);
+                                const arrowHeadSize = Math.max(8, bThickness * 3.5);
+                                const p1x = endX - arrowHeadSize * Math.cos(angle - Math.PI / 6);
+                                const p1y = endY - arrowHeadSize * Math.sin(angle - Math.PI / 6);
+                                const p2x = endX - arrowHeadSize * Math.cos(angle + Math.PI / 6);
+                                const p2y = endY - arrowHeadSize * Math.sin(angle + Math.PI / 6);
+
+                                page.drawSvgPath(`M ${endX} ${endY} L ${p1x} ${p1y} L ${p2x} ${p2y} Z`, {
+                                    color: strokeColor,
+                                    borderColor: strokeColor
+                                });
+                            }
+                        }
+                    }
+
+                    // 2. Ekspor Teks
+                    const patches = pagePatches[pNum] || [];
+                    for (const patch of patches) {
+                        const x = patch.pdfX;
+                        const y = pageHeight - (patch.pdfY + patch.pdfHeight);
+
+                        const textDataUrl = renderTextPatchToCanvas(patch, 3.0);
+                        const textBytes = await fetch(textDataUrl).then(r => r.arrayBuffer());
+                        const embeddedTextImg = await outputPdf.embedPng(textBytes);
+
+                        page.drawImage(embeddedTextImg, {
+                            x: x,
+                            y: y,
+                            width: patch.pdfWidth,
+                            height: patch.pdfHeight
+                        });
+                    }
+
+                    // 3. Ekspor Gambar / Stempel Cerdas
+                    const images = pageImages[pNum] || [];
+                    for (const imgData of images) {
+                        const x = imgData.pdfX;
+                        const y = pageHeight - (imgData.pdfY + imgData.pdfHeight);
+                        const imgBytes = await fetch(imgData.src).then(r => r.arrayBuffer());
+
+                        const embedded = imgData.src.startsWith("data:image/png")
+                            ? await outputPdf.embedPng(imgBytes)
+                            : await outputPdf.embedJpg(imgBytes);
+
+                        page.drawImage(embedded, {
+                            x: x,
+                            y: y,
+                            width: imgData.pdfWidth,
+                            height: imgData.pdfHeight,
+                            opacity: imgData.isDarken ? 0.92 : 1.0
+                        });
+                    }
+
+                    // 4. Ekspor Goresan Pensil & Stabilo
+                    const strokes = pageDrawings[pNum] || [];
+                    if (strokes.length > 0) {
+                        const exportCanvas = document.createElement("canvas");
+                        const renderScale = 2.0;
+                        exportCanvas.width = Math.floor(pageWidth * renderScale);
+                        exportCanvas.height = Math.floor(pageHeight * renderScale);
+                        const eCtx = exportCanvas.getContext("2d");
+
+                        strokes.forEach(stroke => {
+                            if (stroke.points.length < 2) return;
+                            const pts = stroke.points.map(p => ({
+                                x: p.pdfX * renderScale,
+                                y: p.pdfY * renderScale
+                            }));
+                            drawSmoothCurve(eCtx, pts, stroke.isHighlighter, stroke.color, stroke.widthPt * renderScale);
+                        });
+
+                        const drawDataUrl = exportCanvas.toDataURL("image/png");
+                        const drawBytes = await fetch(drawDataUrl).then(r => r.arrayBuffer());
+                        const embeddedDrawImg = await outputPdf.embedPng(drawBytes);
+
+                        page.drawImage(embeddedDrawImg, {
+                            x: 0,
+                            y: 0,
+                            width: pageWidth,
+                            height: pageHeight
+                        });
+                    }
+
+                    // 5. Ekspor Batas Crop Jika Diterapkan
+                    if (pageCrops[pNum]) {
+                        const cp = pageCrops[pNum];
+                        page.setCropBox(cp.x, pageHeight - (cp.y + cp.height), cp.width, cp.height);
+                        page.setMediaBox(cp.x, pageHeight - (cp.y + cp.height), cp.width, cp.height);
+                    }
+                }
+
+                const bytes = await outputPdf.save();
+                const saveTargetName = getRevisionFileName(originalFileName);
+
+                const blob = new Blob([bytes], { type: "application/pdf" });
+                const downloadUrl = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = downloadUrl;
+                a.download = saveTargetName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+
+                editorSaved = true;
+                saveButton.disabled = false;
+            } catch (err) {
+                console.error(err);
+                alert("Gagal menyimpan revisi PDF: " + err.message);
+                saveButton.disabled = false;
+            }
+        }
+
+        if (editorConfig.fileUrl) {
+            fetch(editorConfig.fileUrl)
+                .then((response) => {
+                    if (!response.ok) throw new Error("Berkas PDF tidak dapat dimuat.");
+                    return response.arrayBuffer();
+                })
+                .then((arrayBuffer) => loadPdfBytes(arrayBuffer))
+                .catch((error) => {
+                    document.getElementById("empty-state").querySelector("h5").textContent = "Gagal memuat dokumen PDF";
+                    document.getElementById("empty-state").querySelector("p").textContent = error.message;
+                });
+        }
+    </script>
+</body>
+
+</html>

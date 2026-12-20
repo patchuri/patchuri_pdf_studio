@@ -41,8 +41,6 @@ export component TabCompress inherits VerticalLayout {
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
 
             VerticalLayout {
                 padding: 20px;
@@ -307,14 +305,13 @@ export component TabCompress inherits VerticalLayout {
 
         // ================= KARTU KANAN: OPSI KOMPRESI PDF =================
         Rectangle {
-            width: 380px;
-            horizontal-stretch: 0;
+            min-width: 260px;
+            max-width: 380px;
+            horizontal-stretch: 0.45;
             background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
             clip: true;
 
             Flickable {

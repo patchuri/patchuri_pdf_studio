@@ -6,7 +6,7 @@ export component TabSettings inherits Rectangle {
     in-out property <string> setting-render-dpi: "180";
     in-out property <bool> setting-auto-compress: true;
     in-out property <string> setting-default-save-dir: "";
-    in-out property <string> setting-prefix-name: "RSHGW_";
+    in-out property <string> setting-prefix-name: "PatchX_";
     in-out property <bool> setting-notify-toast: true;
     in-out property <bool> setting-notify-sound: true;
     in property <bool> is-processing: false;
@@ -28,6 +28,7 @@ export component TabSettings inherits Rectangle {
         content-height: settings-content.preferred-height;
 
         settings-content := VerticalLayout {
+            width: parent.width;
             padding: 24px;
             spacing: 20px;
 
@@ -37,8 +38,6 @@ export component TabSettings inherits Rectangle {
                 background: #ffffff;
                 border-width: 1px;
                 border-color: #e2e8f0;
-                drop-shadow-blur: 8px;
-                drop-shadow-color: #00000006;
 
                 HorizontalLayout {
                     padding: 18px;
@@ -76,18 +75,22 @@ export component TabSettings inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         spacing: 3px;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
 
                         Text {
                             text: I18n.set-header-title;
                             font-size: 16.5px;
                             font-weight: 700;
                             color: #0f172a;
+                            wrap: word-wrap;
                         }
 
                         Text {
                             text: I18n.set-header-sub;
                             font-size: 12.5px;
                             color: #64748b;
+                            wrap: word-wrap;
                         }
                     }
                 }
@@ -100,6 +103,7 @@ export component TabSettings inherits Rectangle {
                 // ---------- KOLOM KIRI: TEMA & BAHASA ----------
                 VerticalLayout {
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     spacing: 20px;
 
                     // KARTU 1: TEMA VISUAL
@@ -212,6 +216,7 @@ export component TabSettings inherits Rectangle {
                 // ---------- KOLOM KANAN: KINERJA & NOTIFIKASI ----------
                 VerticalLayout {
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     spacing: 20px;
 
                     // KARTU 3: KINERJA MESIN & PRATINJAU
@@ -261,6 +266,7 @@ export component TabSettings inherits Rectangle {
                                         font-weight: 600;
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
+                                        overflow: elide;
                                     }
                                 }
 
@@ -282,6 +288,7 @@ export component TabSettings inherits Rectangle {
                                         font-weight: 600;
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
+                                        overflow: elide;
                                     }
                                 }
 
@@ -303,6 +310,7 @@ export component TabSettings inherits Rectangle {
                                         font-weight: 600;
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
+                                        overflow: elide;
                                     }
                                 }
                             }

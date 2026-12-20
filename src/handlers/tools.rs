@@ -362,7 +362,7 @@ pub fn setup(
                             out_dir.display()
                         );
                         ui.set_status_msg(msg.clone().into());
-                        trigger_success_feedback("RSHGW PDF Studio", &msg);
+                        trigger_success_feedback("PatchX PDF Studio", &msg);
                     }
                 });
             });
@@ -438,7 +438,7 @@ pub fn setup(
                                 ui.set_is_success(true);
                                 let msg = format!("Konversi Word berhasil! Berkas disimpan di: {}", dest.display());
                                 ui.set_status_msg(msg.clone().into());
-                                trigger_success_feedback("RSHGW PDF Studio", &msg);
+                                trigger_success_feedback("PatchX PDF Studio", &msg);
                             }
                             Err(e) => {
                                 ui.set_status_msg(format!("Gagal konversi ke Word: {}", e).into());
@@ -488,7 +488,7 @@ pub fn setup(
                         ui.set_is_success(true);
                         let msg = format!("Ekspor gambar berhasil! Disimpan di: {}", out_dir.display());
                         ui.set_status_msg(msg.clone().into());
-                        trigger_success_feedback("RSHGW PDF Studio", &msg);
+                        trigger_success_feedback("PatchX PDF Studio", &msg);
                     }
                 });
             });
@@ -527,7 +527,7 @@ pub fn setup(
                         ui.set_is_success(true);
                         let msg = format!("Ekspor gambar selesai! Disimpan di: {}", out_dir.display());
                         ui.set_status_msg(msg.clone().into());
-                        trigger_success_feedback("RSHGW PDF Studio", &msg);
+                        trigger_success_feedback("PatchX PDF Studio", &msg);
                     }
                 });
             });
@@ -749,7 +749,7 @@ pub fn setup(
                                 ui.set_is_success(true);
                                 let msg = format!("Dokumen terorganisir berhasil disimpan di: {}", dest.display());
                                 ui.set_status_msg(msg.clone().into());
-                                trigger_success_feedback("RSHGW PDF Studio", &msg);
+                                trigger_success_feedback("PatchX PDF Studio", &msg);
                             }
                             Err(e) => {
                                 ui.set_status_msg(format!("Gagal menyimpan dokumen: {}", e).into());
@@ -812,7 +812,7 @@ pub fn setup(
                             if res.is_ok() {
                                 ui.set_is_success(true);
                                 ui.set_status_msg("Kompresi PDF berhasil disimpan!".into());
-                                trigger_success_feedback("RSHGW PDF Studio", "Kompresi PDF berhasil!");
+                                trigger_success_feedback("PatchX PDF Studio", "Kompresi PDF berhasil!");
                             } else {
                                 ui.set_status_msg("Gagal mengompresi PDF.".into());
                             }

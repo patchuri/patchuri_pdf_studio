@@ -3,10 +3,18 @@ fn main() {
 
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
     let dll_src = std::path::Path::new(&manifest_dir).join("pdfium.dll");
-    if dll_src.exists() {
-        if let Ok(out_dir) = std::env::var("OUT_DIR") {
-            if let Some(target_dir) = std::path::Path::new(&out_dir).ancestors().nth(3) {
+    let editor_src = std::path::Path::new(&manifest_dir)
+        .join("assets")
+        .join("patch_editor.html");
+    println!("cargo:rerun-if-changed=assets/patch_editor.html");
+
+    if let Ok(out_dir) = std::env::var("OUT_DIR") {
+        if let Some(target_dir) = std::path::Path::new(&out_dir).ancestors().nth(3) {
+            if dll_src.exists() {
                 let _ = std::fs::copy(&dll_src, target_dir.join("pdfium.dll"));
+            }
+            if editor_src.exists() {
+                let _ = std::fs::copy(&editor_src, target_dir.join("patch_editor.html"));
             }
         }
     }

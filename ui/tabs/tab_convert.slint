@@ -77,6 +77,7 @@ export component TabConvert inherits VerticalLayout {
                 font-size: 15px;
                 font-weight: 700;
                 horizontal-alignment: center;
+                wrap: word-wrap;
             }
 
             Text {
@@ -84,6 +85,7 @@ export component TabConvert inherits VerticalLayout {
                 color: #64748b;
                 font-size: 13px;
                 horizontal-alignment: center;
+                wrap: word-wrap;
             }
 
             Rectangle {
@@ -341,9 +343,6 @@ export component TabConvert inherits VerticalLayout {
         background: !root.is-processing && root.convert-file-list.length > 0
             ? (conv-run-touch.has-hover ? Theme.primary-hover : Theme.primary)
             : (root.is-processing ? Theme.primary : #f1f5f9);
-        drop-shadow-blur: !root.is-processing && root.convert-file-list.length > 0 ? 5px : 0px;
-        drop-shadow-color: Theme.shadow-color;
-        drop-shadow-offset-y: 1px;
 
         conv-run-touch := TouchArea {
             enabled: !root.is-processing && root.convert-file-list.length > 0;

@@ -85,7 +85,7 @@ pub fn setup(ui: &AppWindow) {
                 )
             };
             ui.set_status_msg(msg.into());
-            let notif_title = "RSHGW PDF Studio";
+            let notif_title = "PatchX PDF Studio";
             let notif_body = if is_en {
                 "Studio preference settings saved successfully!"
             } else {
@@ -105,14 +105,14 @@ pub fn setup(ui: &AppWindow) {
             ui.set_setting_render_dpi("180".into());
             ui.set_setting_auto_compress(true);
             ui.set_setting_default_save_dir("".into());
-            ui.set_setting_prefix_name("RSHGW_".into());
+            ui.set_setting_prefix_name("PatchX_".into());
             ui.set_setting_notify_toast(true);
             ui.set_setting_notify_sound(true);
 
             update_native_window_theme(&ui, "crimson");
             ui.set_is_success(true);
             ui.set_status_msg("Pengaturan berhasil dipulihkan ke konfigurasi standar pabrik.".into());
-            trigger_success_feedback("RSHGW PDF Studio", "Pengaturan default berhasil dipulihkan.");
+            trigger_success_feedback("PatchX PDF Studio", "Pengaturan default berhasil dipulihkan.");
         });
     }
 
@@ -122,9 +122,9 @@ pub fn setup(ui: &AppWindow) {
         ui.on_about_check_update(move || {
             let ui = ui_weak.unwrap();
             ui.set_is_success(true);
-            let msg = "Aplikasi Anda sudah mutakhir: RSHGW PDF Studio v0.2.0 (Versi Rilis Terbaru).";
+            let msg = "Aplikasi Anda sudah mutakhir: PatchX PDF Studio v0.2.0 (Versi Rilis Terbaru).";
             ui.set_status_msg(msg.into());
-            trigger_success_feedback("RSHGW PDF Studio", msg);
+            trigger_success_feedback("PatchX PDF Studio", msg);
         });
     }
 
@@ -133,7 +133,7 @@ pub fn setup(ui: &AppWindow) {
         let ui_weak = ui.as_weak();
         ui.on_about_copy_sysinfo(move || {
             let ui = ui_weak.unwrap();
-            let info = "RSHGW PDF Studio v0.2.0 (Build 2026.11) | 100% Native Rust & Slint 1.9 FemtoVG Engine | Platform: Windows x86_64";
+            let info = "PatchX PDF Studio v0.2.0 (Build 2026.11) | 100% Native Rust & Slint 1.9 FemtoVG Engine | Platform: Windows x86_64";
 
             #[cfg(target_os = "windows")]
             {
@@ -149,7 +149,7 @@ pub fn setup(ui: &AppWindow) {
 
             ui.set_is_success(true);
             ui.set_status_msg("Rincian spesifikasi sistem berhasil disalin ke clipboard!".into());
-            trigger_success_feedback("RSHGW PDF Studio", "Rincian sistem berhasil disalin!");
+            trigger_success_feedback("PatchX PDF Studio", "Rincian sistem berhasil disalin!");
         });
     }
 

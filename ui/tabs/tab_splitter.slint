@@ -36,8 +36,6 @@ export component TabSplitter inherits VerticalLayout {
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
 
             VerticalLayout {
                 padding: 20px;
@@ -302,14 +300,13 @@ export component TabSplitter inherits VerticalLayout {
 
         // ================= KARTU KANAN: OPSI EKSTRAKSI / PEMISAHAN =================
         Rectangle {
-            width: 380px;
-            horizontal-stretch: 0;
+            min-width: 260px;
+            max-width: 380px;
+            horizontal-stretch: 0.45;
             background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
             clip: true;
 
             Flickable {
@@ -382,27 +379,35 @@ export component TabSplitter inherits VerticalLayout {
                         }
 
                         // Tombol Pintas Preset Cepat (Hanya aktif saat mode rentang)
-                    if root.split-mode == "range": HorizontalLayout {
-                            spacing: 6px;
+                        if root.split-mode == "range": Flickable {
+                            height: 28px;
+                            interactive: true;
+                            content-width: max(self.width, preset-row.preferred-width);
+                            content-height: self.height;
 
-                            PresetChip {
-                                label: "Semua (" + (root.split-total-pages > 0 ? ("1-" + root.split-total-pages) : "1-1") + ")";
-                                clicked => { root.split-preset-range("all"); }
-                            }
+                            preset-row := HorizontalLayout {
+                                width: max(parent.width, self.preferred-width);
+                                spacing: 6px;
 
-                            PresetChip {
-                                label: "Ganjil";
-                                clicked => { root.split-preset-range("odd"); }
-                            }
+                                PresetChip {
+                                    label: "Semua (" + (root.split-total-pages > 0 ? ("1-" + root.split-total-pages) : "1-1") + ")";
+                                    clicked => { root.split-preset-range("all"); }
+                                }
 
-                            PresetChip {
-                                label: "Genap";
-                                clicked => { root.split-preset-range("even"); }
-                            }
+                                PresetChip {
+                                    label: "Ganjil";
+                                    clicked => { root.split-preset-range("odd"); }
+                                }
 
-                            PresetChip {
-                                label: "5 Hal Awal";
-                                clicked => { root.split-preset-range("first5"); }
+                                PresetChip {
+                                    label: "Genap";
+                                    clicked => { root.split-preset-range("even"); }
+                                }
+
+                                PresetChip {
+                                    label: "5 Hal Awal";
+                                    clicked => { root.split-preset-range("first5"); }
+                                }
                             }
                         }
 
@@ -412,6 +417,7 @@ export component TabSplitter inherits VerticalLayout {
                                 : "Mode aktif: Setiap halaman otomatis disimpan sebagai Hal_001.pdf, Hal_002.pdf, dst.";
                             font-size: 11.5px;
                             color: #64748b;
+                            wrap: word-wrap;
                         }
                     }
 

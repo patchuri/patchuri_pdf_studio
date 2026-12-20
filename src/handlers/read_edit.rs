@@ -10,6 +10,16 @@ use std::fs;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+fn next_temp_pdf(current: &PathBuf) -> PathBuf {
+    let temp_a = std::env::temp_dir().join("patchx_edit_a.pdf");
+    let temp_b = std::env::temp_dir().join("patchx_edit_b.pdf");
+    if current == &temp_a {
+        temp_b
+    } else {
+        temp_a
+    }
+}
+
 pub fn setup(ui: &AppWindow, edit_path: Rc<RefCell<Option<PathBuf>>>) {
     // 1. Open PDF
     {
@@ -96,9 +106,10 @@ pub fn setup(ui: &AppWindow, edit_path: Rc<RefCell<Option<PathBuf>>>) {
 
             let target: u32 = ui
                 .get_target_page_str()
+                .trim()
                 .parse()
                 .unwrap_or(ui.get_preview_page() as u32);
-            let temp_out = std::env::temp_dir().join("patchuri_slint_preview.pdf");
+            let temp_out = next_temp_pdf(&src);
 
             ui.set_is_processing(true);
             if rotate_pdf_page(&src, &temp_out, target, angle as i64).is_ok() {
@@ -123,7 +134,7 @@ pub fn setup(ui: &AppWindow, edit_path: Rc<RefCell<Option<PathBuf>>>) {
             let Some(src) = current else { return };
 
             let target = ui.get_preview_page() as u32;
-            let temp_out = std::env::temp_dir().join("patchuri_slint_preview.pdf");
+            let temp_out = next_temp_pdf(&src);
 
             ui.set_is_processing(true);
             match delete_pdf_page(&src, &temp_out, target) {
@@ -155,18 +166,49 @@ pub fn setup(ui: &AppWindow, edit_path: Rc<RefCell<Option<PathBuf>>>) {
             let Some(src) = current else { return };
 
             let text = ui.get_watermark_text().to_string();
-            let px: f32 = ui.get_watermark_x().parse().unwrap_or(50.0);
-            let py: f32 = ui.get_watermark_y().parse().unwrap_or(50.0);
-            let temp_out = std::env::temp_dir().join("patchuri_slint_preview.pdf");
+            if text.trim().is_empty() {
+                ui.set_is_success(false);
+                ui.set_status_msg("Teks stempel tidak boleh kosong.".into());
+                return;
+            }
+            let target: u32 = ui
+                .get_target_page_str()
+                .trim()
+                .parse()
+                .unwrap_or(ui.get_preview_page() as u32);
+            let px: f32 = ui.get_watermark_x().trim().parse().unwrap_or(50.0);
+            let py: f32 = ui.get_watermark_y().trim().parse().unwrap_or(50.0);
+            let font_size: f32 = ui.get_watermark_font_size().trim().parse().unwrap_or(18.0);
+            let color_rgb = match ui.get_watermark_color().as_str() {
+                "black" => (0.06, 0.09, 0.16),
+                "blue" => (0.15, 0.39, 0.92),
+                "green" => (0.09, 0.64, 0.29),
+                _ => (0.86, 0.15, 0.15),
+            };
+            let temp_out = next_temp_pdf(&src);
 
             ui.set_is_processing(true);
-            if add_text_watermark(&src, &temp_out, &text, px, py, 18.0).is_ok() {
-                let page_now = ui.get_preview_page() as u32;
-                refresh_editor_view(&ui, &temp_out, page_now);
-                *edit_path.borrow_mut() = Some(temp_out);
-                ui.set_status_msg("Teks/stempel berhasil disisipkan.".into());
-            } else {
-                ui.set_status_msg("Gagal menambahkan teks ke PDF.".into());
+            match add_text_watermark(
+                &src,
+                &temp_out,
+                &text,
+                target,
+                px,
+                py,
+                font_size,
+                color_rgb,
+            ) {
+                Ok(_) => {
+                    let page_now = ui.get_preview_page() as u32;
+                    refresh_editor_view(&ui, &temp_out, page_now);
+                    *edit_path.borrow_mut() = Some(temp_out);
+                    ui.set_is_success(true);
+                    ui.set_status_msg("Teks/stempel berhasil disisipkan ke PDF.".into());
+                }
+                Err(e) => {
+                    ui.set_is_success(false);
+                    ui.set_status_msg(format!("Gagal menyisipkan teks: {}", e).into());
+                }
             }
             ui.set_is_processing(false);
         });
@@ -186,10 +228,69 @@ pub fn setup(ui: &AppWindow, edit_path: Rc<RefCell<Option<PathBuf>>>) {
                     ui.set_is_success(true);
                     ui.set_status_msg("Hasil edit PDF berhasil disimpan!".into());
                     trigger_success_feedback(
-                        "RSHGW PDF Studio",
+                        "PatchX PDF Studio",
                         "Hasil edit PDF berhasil disimpan!",
                     );
                 }
+            }
+        });
+    }
+
+    // 10. Open HTML Editor in Default Browser
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_open_in_browser(move || {
+            let ui = ui_weak.unwrap();
+            let mut candidates: Vec<PathBuf> = Vec::new();
+            if let Ok(exe) = std::env::current_exe() {
+                if let Some(dir) = exe.parent() {
+                    candidates.push(dir.join("patch_editor.html"));
+                    candidates.push(dir.join("assets").join("patch_editor.html"));
+                }
+            }
+            if let Ok(cwd) = std::env::current_dir() {
+                candidates.push(cwd.join("assets").join("patch_editor.html"));
+                candidates.push(cwd.join("patch_editor.html"));
+            }
+            if let Some(manifest_dir) = option_env!("CARGO_MANIFEST_DIR") {
+                candidates.push(
+                    PathBuf::from(manifest_dir)
+                        .join("assets")
+                        .join("patch_editor.html"),
+                );
+            }
+
+            if let Some(found) = candidates.into_iter().find(|p| p.exists()) {
+                let path_str = found.to_string_lossy().to_string();
+                let opened = if cfg!(target_os = "windows") {
+                    std::process::Command::new("cmd")
+                        .args(["/C", "start", "", &path_str])
+                        .spawn()
+                        .is_ok()
+                } else if cfg!(target_os = "macos") {
+                    std::process::Command::new("open")
+                        .arg(&path_str)
+                        .spawn()
+                        .is_ok()
+                } else {
+                    std::process::Command::new("xdg-open")
+                        .arg(&path_str)
+                        .spawn()
+                        .is_ok()
+                };
+
+                if opened {
+                    ui.set_is_success(true);
+                    ui.set_status_msg("Membuka patch_editor.html di browser...".into());
+                } else {
+                    ui.set_is_success(false);
+                    ui.set_status_msg("Gagal membuka browser default untuk patch_editor.html.".into());
+                }
+            } else {
+                ui.set_is_success(false);
+                ui.set_status_msg(
+                    "File patch_editor.html tidak ditemukan. Letakkan di folder assets/patch_editor.html.".into(),
+                );
             }
         });
     }

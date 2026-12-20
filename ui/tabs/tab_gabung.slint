@@ -74,12 +74,14 @@ export component TabGabung inherits VerticalLayout {
                 font-size: 14.5px;
                 font-weight: 700;
                 horizontal-alignment: center;
+                wrap: word-wrap;
             }
             Text {
                 text: I18n.merge-drop-sub;
                 color: #64748b;
                 font-size: 13px;
                 horizontal-alignment: center;
+                wrap: word-wrap;
             }
         }
 
@@ -258,6 +260,7 @@ export component TabGabung inherits VerticalLayout {
 
             Rectangle {
                 horizontal-stretch: 1;
+                min-width: 0px;
                 height: 48px;
                 background: #ffffff;
                 border-width: 1px;

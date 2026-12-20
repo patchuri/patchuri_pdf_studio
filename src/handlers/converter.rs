@@ -173,7 +173,7 @@ pub fn setup(ui: &AppWindow, convert_files: Rc<RefCell<Vec<PathBuf>>>) {
                                 ui.set_is_success(true);
                                 let msg = format!("Konversi berhasil! Disimpan ke: {}", out_path.display());
                                 ui.set_status_msg(msg.clone().into());
-                                trigger_success_feedback("RSHGW PDF Studio", &msg);
+                                trigger_success_feedback("PatchX PDF Studio", &msg);
                             }
                             Err(e) => {
                                 ui.set_is_success(false);

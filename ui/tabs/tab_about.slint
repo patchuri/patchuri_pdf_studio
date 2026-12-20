@@ -1,7 +1,7 @@
 import { RibbonButton, Theme, I18n } from "../components/widgets.slint";
 
 export component TabAbout inherits Rectangle {
-    in property <string> about-app-name: "RSHGW PDF Studio";
+    in property <string> about-app-name: "PatchX PDF Studio";
     in property <string> about-app-version: "v0.2.0";
     in property <string> about-app-build: "2026.11-RustSlint";
     in property <string> about-system-info: "Windows 64-bit | Rust 1.84+ | GPU FemtoVG Engine";
@@ -21,6 +21,7 @@ export component TabAbout inherits Rectangle {
         content-height: about-content.preferred-height;
 
         about-content := VerticalLayout {
+            width: parent.width;
             padding: 24px;
             spacing: 20px;
 
@@ -30,8 +31,6 @@ export component TabAbout inherits Rectangle {
                 background: Theme.soft-bg;
                 border-width: 1px;
                 border-color: Theme.soft-border;
-                drop-shadow-blur: 10px;
-                drop-shadow-color: Theme.shadow-color;
 
                 VerticalLayout {
                     padding: 24px;
@@ -50,19 +49,17 @@ export component TabAbout inherits Rectangle {
                                 width: 60px;
                                 height: 60px;
                                 border-radius: 14px;
-                                background: Theme.header-gradient;
-                                drop-shadow-blur: 8px;
-                                drop-shadow-color: Theme.shadow-color;
+                                background: #ffffff;
+                                border-width: 1px;
+                                border-color: Theme.soft-border;
 
-                                Text {
-                                    width: 100%;
-                                    height: 100%;
-                                    text: "PDF";
-                                    color: #ffffff;
-                                    font-size: 20px;
-                                    font-weight: 900;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
+                                Image {
+                                    width: 44px;
+                                    height: 44px;
+                                    x: (parent.width - self.width) / 2;
+                                    y: (parent.height - self.height) / 2;
+                                    source: @image-url("../../assets/pdf.png");
+                                    image-fit: contain;
                                 }
                             }
                         }
@@ -138,8 +135,6 @@ export component TabAbout inherits Rectangle {
                         background: #ffffff;
                         border-width: 1px;
                         border-color: #e2e8f0;
-                        drop-shadow-blur: 8px;
-                        drop-shadow-color: #00000006;
 
                         VerticalLayout {
                             padding: 18px;
@@ -273,8 +268,6 @@ export component TabAbout inherits Rectangle {
                         background: #ffffff;
                         border-width: 1px;
                         border-color: #e2e8f0;
-                        drop-shadow-blur: 8px;
-                        drop-shadow-color: #00000006;
 
                         VerticalLayout {
                             padding: 18px;
@@ -369,15 +362,13 @@ export component TabAbout inherits Rectangle {
                         background: #ffffff;
                         border-width: 1px;
                         border-color: #e2e8f0;
-                        drop-shadow-blur: 8px;
-                        drop-shadow-color: #00000006;
 
                         VerticalLayout {
                             padding: 18px;
                             spacing: 11px;
 
                             Text {
-                                text: "Modul & Kemampuan RSHGW PDF Studio";
+                                text: "Modul & Kemampuan PatchX PDF Studio";
                                 font-size: 14.5px;
                                 font-weight: 700;
                                 color: #0f172a;
@@ -529,8 +520,6 @@ export component TabAbout inherits Rectangle {
                         background: #ffffff;
                         border-width: 1px;
                         border-color: #e2e8f0;
-                        drop-shadow-blur: 8px;
-                        drop-shadow-color: #00000006;
 
                         VerticalLayout {
                             padding: 18px;
@@ -558,7 +547,7 @@ export component TabAbout inherits Rectangle {
                                 }
 
                                 Text {
-                                    text: "RSHGW Development Studio";
+                                    text: "PatchX Development Studio";
                                     color: #0f172a;
                                     font-size: 12.5px;
                                     font-weight: 600;
@@ -592,7 +581,7 @@ export component TabAbout inherits Rectangle {
                                 }
 
                                 Text {
-                                    text: "© 2026 RSHGW Studio. All rights reserved.";
+                                    text: "© 2026 PatchX Studio. All rights reserved.";
                                     color: #0f172a;
                                     font-size: 12.5px;
                                     font-weight: 600;

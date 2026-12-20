@@ -44,8 +44,6 @@ export component TabExport inherits VerticalLayout {
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
 
             VerticalLayout {
                 padding: 20px;
@@ -93,6 +91,7 @@ export component TabExport inherits VerticalLayout {
                     // Kotak Path Dokumen (Bisa diklik langsung untuk memilih berkas)
                     Rectangle {
                         horizontal-stretch: 1;
+                        min-width: 0px;
                         height: 40px;
                         border-radius: 8px;
                         border-width: 1px;
@@ -130,6 +129,7 @@ export component TabExport inherits VerticalLayout {
                                 font-size: 13px;
                                 font-weight: root.export-file-path != "" ? 600 : 400;
                                 vertical-alignment: center;
+                                horizontal-stretch: 1;
                                 overflow: elide;
                             }
                         }
@@ -140,7 +140,7 @@ export component TabExport inherits VerticalLayout {
                         label: root.export-file-path != "" ? I18n.change-file : I18n.choose-file;
                         icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                         primary: true;
-                        min-btn-width: 110px;
+                        min-btn-width: 90px;
                         btn-height: 40px;
                         clicked => { root.export-pick-file(); }
                     }
@@ -149,7 +149,7 @@ export component TabExport inherits VerticalLayout {
                     RibbonButton {
                         label: I18n.choose-folder;
                         icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
-                        min-btn-width: 120px;
+                        min-btn-width: 95px;
                         btn-height: 40px;
                         clicked => { root.export-pick-folder(); }
                     }
@@ -319,14 +319,13 @@ export component TabExport inherits VerticalLayout {
 
         // ================= KARTU KANAN: OPSI EKSPOR DOKUMEN =================
         Rectangle {
-            width: 390px;
-            horizontal-stretch: 0;
+            min-width: 260px;
+            max-width: 390px;
+            horizontal-stretch: 0.45;
             background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
             clip: true;
 
             Flickable {
@@ -341,11 +340,12 @@ export component TabExport inherits VerticalLayout {
                     spacing: 16px;
 
                     // 2. Judul Bagian Kanan
-                Text {
+                    Text {
                         text: I18n.exp-options-title;
                         font-size: 15px;
                         font-weight: 700;
                         color: #0f172a;
+                        wrap: word-wrap;
                     }
 
                     // ============ KARTU 1: KONVERSI KE MICROSOFT WORD (.DOCX) ============
@@ -387,37 +387,37 @@ export component TabExport inherits VerticalLayout {
                                 VerticalLayout {
                                     alignment: center;
                                     spacing: 2px;
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
 
                                     Text {
                                         text: I18n.exp-word-title;
                                         font-size: 14px;
                                         font-weight: 700;
                                         color: #0f172a;
+                                        wrap: word-wrap;
                                     }
 
                                     Text {
                                         text: I18n.exp-word-sub;
                                         font-size: 12px;
                                         color: #64748b;
+                                        wrap: word-wrap;
                                     }
                                 }
                             }
 
                             // Tombol Eksekusi Word (Merah Signature Studio)
-                        HorizontalLayout {
-                                alignment: start;
-
-                                RibbonButton {
-                                    label: root.is-processing && root.export-mode == "word" ? I18n.processing : I18n.exp-word-btn;
-                                    icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
-                                    primary: true;
-                                    min-btn-width: 210px;
-                                    btn-height: 38px;
-                                    enabled: root.export-file-path != "" && !root.is-processing;
-                                    clicked => {
-                                        root.export-mode = "word";
-                                        root.handle-export-word();
-                                    }
+                            RibbonButton {
+                                label: root.is-processing && root.export-mode == "word" ? I18n.processing : I18n.exp-word-btn;
+                                icon-path: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6";
+                                primary: true;
+                                min-btn-width: 0px;
+                                btn-height: 38px;
+                                enabled: root.export-file-path != "" && !root.is-processing;
+                                clicked => {
+                                    root.export-mode = "word";
+                                    root.handle-export-word();
                                 }
                             }
                         }
@@ -462,42 +462,49 @@ export component TabExport inherits VerticalLayout {
                                 VerticalLayout {
                                     alignment: center;
                                     spacing: 2px;
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
 
                                     Text {
                                         text: I18n.exp-img-title;
                                         font-size: 14px;
                                         font-weight: 700;
                                         color: #0f172a;
+                                        wrap: word-wrap;
                                     }
 
                                     Text {
                                         text: I18n.exp-img-sub;
                                         font-size: 12px;
                                         color: #64748b;
+                                        wrap: word-wrap;
                                     }
                                 }
                             }
 
                             // Baris Pemilihan Format Gambar: PNG vs JPG
-                        HorizontalLayout {
+                            HorizontalLayout {
                                 spacing: 10px;
-                                alignment: start;
+                                alignment: space-between;
 
                                 VerticalLayout {
                                     alignment: center;
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
 
                                     Text {
                                         text: I18n.exp-format-label;
                                         font-size: 12.5px;
                                         font-weight: 600;
                                         color: #475569;
+                                        overflow: elide;
                                     }
                                 }
 
                                 // Segmented Switcher PNG / JPG
-                            Rectangle {
+                                Rectangle {
                                     height: 30px;
-                                    width: 140px;
+                                    width: 120px;
                                     border-radius: 6px;
                                     background: #e2e8f0;
                                     border-width: 1px;
@@ -513,8 +520,6 @@ export component TabExport inherits VerticalLayout {
                                             height: 26px;
                                             border-radius: 4px;
                                             background: root.export-image-format == "png" ? #ffffff : transparent;
-                                            drop-shadow-blur: root.export-image-format == "png" ? 2px : 0px;
-                                            drop-shadow-color: #00000015;
 
                                             TouchArea {
                                                 mouse-cursor: pointer;
@@ -537,8 +542,6 @@ export component TabExport inherits VerticalLayout {
                                             height: 26px;
                                             border-radius: 4px;
                                             background: root.export-image-format == "jpg" ? #ffffff : transparent;
-                                            drop-shadow-blur: root.export-image-format == "jpg" ? 2px : 0px;
-                                            drop-shadow-color: #00000015;
 
                                             TouchArea {
                                                 mouse-cursor: pointer;
@@ -559,20 +562,16 @@ export component TabExport inherits VerticalLayout {
                             }
 
                             // Tombol Eksekusi Gambar (Merah Signature Studio)
-                        HorizontalLayout {
-                                alignment: start;
-
-                                RibbonButton {
-                                    label: root.is-processing && root.export-mode == "images" ? (I18n.is-en ? "Extracting Images..." : "Mengekstrak Gambar...") : I18n.exp-img-btn;
-                                    icon-path: "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21";
-                                    primary: true;
-                                    min-btn-width: 180px;
-                                    btn-height: 38px;
-                                    enabled: root.export-file-path != "" && !root.is-processing;
-                                    clicked => {
-                                        root.export-mode = "images";
-                                        root.handle-export-images();
-                                    }
+                            RibbonButton {
+                                label: root.is-processing && root.export-mode == "images" ? (I18n.is-en ? "Extracting Images..." : "Mengekstrak Gambar...") : I18n.exp-img-btn;
+                                icon-path: "M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 15l-5-5L5 21";
+                                primary: true;
+                                min-btn-width: 0px;
+                                btn-height: 38px;
+                                enabled: root.export-file-path != "" && !root.is-processing;
+                                clicked => {
+                                    root.export-mode = "images";
+                                    root.handle-export-images();
                                 }
                             }
                         }
@@ -616,6 +615,7 @@ export component TabExport inherits VerticalLayout {
                                     font-size: 12px;
                                     font-weight: 600;
                                     color: root.export-file-name != "" ? #0f172a : #94a3b8;
+                                    horizontal-stretch: 1;
                                     overflow: elide;
                                 }
                             }
@@ -653,6 +653,8 @@ export component TabExport inherits VerticalLayout {
                                     font-size: 12px;
                                     font-weight: 600;
                                     color: #b91c1c;
+                                    horizontal-stretch: 1;
+                                    wrap: word-wrap;
                                 }
                             }
                         }

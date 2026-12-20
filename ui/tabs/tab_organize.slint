@@ -50,8 +50,6 @@ export component TabOrganize inherits VerticalLayout {
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
 
             VerticalLayout {
                 padding: 20px;
@@ -357,14 +355,13 @@ export component TabOrganize inherits VerticalLayout {
 
         // ================= KARTU KANAN: PANEL TATA ULANG HALAMAN =================
         Rectangle {
-            width: 390px;
-            horizontal-stretch: 0;
+            min-width: 260px;
+            max-width: 390px;
+            horizontal-stretch: 0.45;
             background: #ffffff;
             border-radius: 12px;
             border-width: 1px;
             border-color: #e2e8f0;
-            drop-shadow-blur: 8px;
-            drop-shadow-color: #00000008;
             clip: true;
 
             Flickable {
@@ -379,11 +376,12 @@ export component TabOrganize inherits VerticalLayout {
                     spacing: 14px;
 
                     // 2. Judul Bagian Kanan
-                Text {
+                    Text {
                         text: "2. Panel Tata Ulang & Urutan Halaman";
                         font-size: 15px;
                         font-weight: 700;
                         color: #0f172a;
+                        wrap: word-wrap;
                     }
 
                     // ============ KARTU 1: PINDAHKAN POSISI HALAMAN AKTIF ============
@@ -434,20 +432,24 @@ export component TabOrganize inherits VerticalLayout {
                             }
 
                             // Tombol Geser 1 Posisi (Mundur / Maju)
-                        HorizontalLayout {
+                            HorizontalLayout {
                                 spacing: 8px;
 
                                 RibbonButton {
-                                    label: "◀ Geser Mundur (Tukar Sebelum)";
-                                    min-btn-width: 140px;
+                                    label: I18n.is-en ? "Move Back" : "Geser Mundur";
+                                    icon-path: "M15 18l-6-6 6-6";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 36px;
                                     enabled: root.organize-preview-page > 1 && !root.is-processing;
                                     clicked => { root.organize-move-backward(); }
                                 }
 
                                 RibbonButton {
-                                    label: "Geser Maju (Tukar Sesudah) ▶";
-                                    min-btn-width: 140px;
+                                    label: I18n.is-en ? "Move Forward" : "Geser Maju";
+                                    icon-path: "M9 18l6-6-6-6";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 36px;
                                     enabled: root.organize-preview-page < root.organize-total-pages && !root.is-processing;
                                     clicked => { root.organize-move-forward(); }
@@ -455,20 +457,24 @@ export component TabOrganize inherits VerticalLayout {
                             }
 
                             // Tombol Geser Langsung ke Ujung
-                        HorizontalLayout {
+                            HorizontalLayout {
                                 spacing: 8px;
 
                                 RibbonButton {
-                                    label: "⇤ Jadikan Halaman 1 (Cover)";
-                                    min-btn-width: 140px;
+                                    label: I18n.is-en ? "Make Page 1" : "Jadikan Hal. 1";
+                                    icon-path: "M19 20L9 12l10-8v16z M5 19V5";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 34px;
                                     enabled: root.organize-preview-page > 1 && !root.is-processing;
                                     clicked => { root.organize-move-first(); }
                                 }
 
                                 RibbonButton {
-                                    label: "⇥ Pindahkan ke Paling Akhir";
-                                    min-btn-width: 140px;
+                                    label: I18n.is-en ? "Move to End" : "Ke Paling Akhir";
+                                    icon-path: "M5 4l10 8-10 8V4z M19 5v14";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 34px;
                                     enabled: root.organize-preview-page < root.organize-total-pages && !root.is-processing;
                                     clicked => { root.organize-move-last(); }
@@ -499,30 +505,34 @@ export component TabOrganize inherits VerticalLayout {
                                 spacing: 8px;
 
                                 RibbonButton {
-                                    label: "↻ Putar +90° (CW)";
-                                    icon-path: "M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67";
-                                    min-btn-width: 110px;
+                                    label: I18n.is-en ? "Rotate +90°" : "Putar +90°";
+                                    icon-path: "M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 36px;
                                     enabled: root.organize-has-preview && !root.is-processing;
                                     clicked => { root.organize-rotate-current(90); }
                                 }
 
                                 RibbonButton {
-                                    label: "↺ Putar -90° (CCW)";
-                                    min-btn-width: 110px;
+                                    label: I18n.is-en ? "Rotate -90°" : "Putar -90°";
+                                    icon-path: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 36px;
                                     enabled: root.organize-has-preview && !root.is-processing;
                                     clicked => { root.organize-rotate-current(270); }
                                 }
+                            }
 
-                                RibbonButton {
-                                    label: "🗑 Hapus Hal. Ini";
-                                    is-danger: true;
-                                    min-btn-width: 110px;
-                                    btn-height: 36px;
-                                    enabled: root.organize-has-preview && root.organize-total-pages > 1 && !root.is-processing;
-                                    clicked => { root.organize-delete-current(); }
-                                }
+                            RibbonButton {
+                                label: I18n.is-en ? "Delete Current Page" : "Hapus Halaman Ini";
+                                icon-path: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
+                                is-danger: true;
+                                min-btn-width: 0px;
+                                btn-height: 34px;
+                                enabled: root.organize-has-preview && root.organize-total-pages > 1 && !root.is-processing;
+                                clicked => { root.organize-delete-current(); }
                             }
                         }
                     }
@@ -549,28 +559,33 @@ export component TabOrganize inherits VerticalLayout {
                                 spacing: 8px;
 
                                 RibbonButton {
-                                    label: "↻ Putar Semua +90°";
-                                    min-btn-width: 110px;
+                                    label: I18n.is-en ? "Rotate All +90°" : "Putar Semua +90°";
+                                    icon-path: "M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 34px;
                                     enabled: root.organize-has-preview && !root.is-processing;
                                     clicked => { root.organize-rotate-all(90); }
                                 }
 
                                 RibbonButton {
-                                    label: "⇄ Balik Urutan (Reverse)";
-                                    min-btn-width: 125px;
+                                    label: I18n.is-en ? "Reverse Order" : "Balik Urutan";
+                                    icon-path: "M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4";
+                                    min-btn-width: 0px;
+                                    horizontal-stretch: 1;
                                     btn-height: 34px;
                                     enabled: root.organize-has-preview && !root.is-processing;
                                     clicked => { root.organize-reverse-all(); }
                                 }
+                            }
 
-                                RibbonButton {
-                                    label: "⟲ Reset Asli";
-                                    min-btn-width: 90px;
-                                    btn-height: 34px;
-                                    enabled: root.organize-is-modified && !root.is-processing;
-                                    clicked => { root.organize-reset(); }
-                                }
+                            RibbonButton {
+                                label: I18n.is-en ? "Reset to Original Order" : "Reset Urutan Asli";
+                                icon-path: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
+                                min-btn-width: 0px;
+                                btn-height: 34px;
+                                enabled: root.organize-is-modified && !root.is-processing;
+                                clicked => { root.organize-reset(); }
                             }
                         }
                     }
@@ -601,6 +616,7 @@ export component TabOrganize inherits VerticalLayout {
                                     font-size: 12px;
                                     font-weight: 600;
                                     color: root.organize-file-name != "" ? #0f172a : #94a3b8;
+                                    horizontal-stretch: 1;
                                     overflow: elide;
                                 }
                             }
@@ -638,6 +654,8 @@ export component TabOrganize inherits VerticalLayout {
                                     font-size: 12px;
                                     font-weight: 700;
                                     color: root.organize-is-modified ? Theme.soft-text : #16a34a;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
                                 }
                             }
                         }
@@ -648,19 +666,15 @@ export component TabOrganize inherits VerticalLayout {
                         vertical-stretch: 1;
                     }
 
-                    // Tombol Eksekusi Simpan Merah Solid di Kanan Bawah
-                HorizontalLayout {
-                        alignment: end;
-
-                        RibbonButton {
-                            label: root.is-processing ? I18n.processing : I18n.org-btn-save;
-                            icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8";
-                            primary: true;
-                            min-btn-width: 230px;
-                            btn-height: 44px;
-                            enabled: root.organize-file-path != "" && !root.is-processing;
-                            clicked => { root.handle-organize(); }
-                        }
+                    // Tombol Eksekusi Simpan Merah Solid
+                    RibbonButton {
+                        label: root.is-processing ? I18n.processing : I18n.org-btn-save;
+                        icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8";
+                        primary: true;
+                        min-btn-width: 0px;
+                        btn-height: 44px;
+                        enabled: root.organize-file-path != "" && !root.is-processing;
+                        clicked => { root.handle-organize(); }
                     }
                 }
             }

@@ -1,3 +1,9 @@
+import "../assets/fonts/PlusJakartaSans-Regular.ttf";
+import "../assets/fonts/PlusJakartaSans-Medium.ttf";
+import "../assets/fonts/PlusJakartaSans-SemiBold.ttf";
+import "../assets/fonts/PlusJakartaSans-Bold.ttf";
+import "../assets/fonts/PlusJakartaSans-ExtraBold.ttf";
+
 import { FileItem, NavTabButton, Theme, I18n } from "components/widgets.slint";
 import { TabReadEdit } from "tabs/tab_read_edit.slint";
 import { TabGabung } from "tabs/tab_gabung.slint";
@@ -10,18 +16,17 @@ import { TabSettings } from "tabs/tab_settings.slint";
 import { TabAbout } from "tabs/tab_about.slint";
 
 export { FileItem, Theme, I18n }
-
 export component AppWindow inherits Window {
     in-out property <image> app-icon;
 
-    title: "RSHGW PDF Studio";
+    title: "PatchX PDF Studio";
     icon: root.app-icon;
     preferred-width: 1240px;
     preferred-height: 800px;
-    min-width: 960px;
-    min-height: 580px;
+    min-width: 640px;
+    min-height: 480px;
     background: #ffffff;
-    default-font-family: "Segoe UI";
+    default-font-family: "Plus Jakarta Sans";
 
     // State Tab & Status Global
     in-out property <string> active-tab: "read_edit";
@@ -40,6 +45,8 @@ export component AppWindow inherits Window {
     in-out property <string> watermark-text: "DOKUMEN RAHASIA";
     in-out property <string> watermark-x: "50";
     in-out property <string> watermark-y: "50";
+    in-out property <string> watermark-font-size: "18";
+    in-out property <string> watermark-color: "red";
 
     // State Tab Gabung PDF
     in-out property <[FileItem]> file-list: [];
@@ -108,12 +115,12 @@ export component AppWindow inherits Window {
     in-out property <string> setting-render-dpi: "180";
     in-out property <bool> setting-auto-compress: true;
     in-out property <string> setting-default-save-dir: "";
-    in-out property <string> setting-prefix-name: "RSHGW_";
+    in-out property <string> setting-prefix-name: "PatchX_";
     in-out property <bool> setting-notify-toast: true;
     in-out property <bool> setting-notify-sound: true;
 
     // State Tab Tentang Aplikasi (About)
-    in property <string> about-app-name: "RSHGW PDF Studio";
+    in property <string> about-app-name: "PatchX PDF Studio";
     in property <string> about-app-version: "v0.2.0";
     in property <string> about-app-build: "2026.11-RustSlint";
     in property <string> about-system-info: "Windows 64-bit | Rust 1.84+ | GPU FemtoVG Engine";
@@ -128,6 +135,7 @@ export component AppWindow inherits Window {
     callback apply-delete-page();
     callback apply-watermark();
     callback save-edited-pdf();
+    callback open-in-browser();
 
     // Callbacks Gabung PDF
     callback add-files();
@@ -203,9 +211,11 @@ export component AppWindow inherits Window {
                 // Kiri: Brand Logo & Title
                 HorizontalLayout {
                     spacing: 12px;
-                    alignment: center;
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
 
-                    // Logo Box White (Presisi di tengah vertikal & teks PDF presisi di tengah box)
+                    // Logo Box White (Menggunakan ikon aplikasi yang sama dengan titlebar)
                     VerticalLayout {
                         alignment: center;
                         width: 34px;
@@ -216,15 +226,13 @@ export component AppWindow inherits Window {
                             border-radius: 8px;
                             background: #ffffff;
 
-                            Text {
-                                width: 100%;
-                                height: 100%;
-                                text: "PDF";
-                                color: Theme.primary;
-                                font-size: 12px;
-                                font-weight: 900;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            Image {
+                                width: 24px;
+                                height: 24px;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                source: @image-url("../assets/pdf.png");
+                                image-fit: contain;
                             }
                         }
                     }
@@ -232,12 +240,15 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center;
                         spacing: 2px;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
 
                         Text {
-                            text: "RSHGW PDF Studio";
+                            text: "PatchX PDF Studio";
                             color: #ffffff;
                             font-size: 15.5px;
                             font-weight: 700;
+                            overflow: elide;
                         }
 
                         Text {
@@ -245,6 +256,7 @@ export component AppWindow inherits Window {
                             color: Theme.header-subtitle;
                             font-size: 11px;
                             font-weight: 400;
+                            overflow: elide;
                         }
                     }
                 }
@@ -252,6 +264,7 @@ export component AppWindow inherits Window {
                 // Kanan: Versi Info
                 VerticalLayout {
                     alignment: center;
+
                     Text {
                         text: "v0.2.0 Slint";
                         color: Theme.header-subtitle;
@@ -279,9 +292,12 @@ export component AppWindow inherits Window {
                 width: 100%;
                 height: 100%;
                 interactive: true;
+                content-width: max(self.width, tab-nav-layout.preferred-width);
+                content-height: self.height;
 
-                HorizontalLayout {
-                    min-width: 0px;
+                tab-nav-layout := HorizontalLayout {
+                    width: max(parent.width, self.preferred-width);
+                    height: 100%;
                     padding-left: 14px;
                     padding-right: 14px;
                     padding-top: 0px;
@@ -347,7 +363,7 @@ export component AppWindow inherits Window {
 
                     NavTabButton {
                         label: I18n.tab-about;
-                        icon-path: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z";
+                        icon-path: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z";
                         is-active: root.active-tab == "about";
                         clicked => { root.active-tab = "about"; }
                     }
@@ -373,6 +389,8 @@ export component AppWindow inherits Window {
                 watermark-text <=> root.watermark-text;
                 watermark-x <=> root.watermark-x;
                 watermark-y <=> root.watermark-y;
+                watermark-font-size <=> root.watermark-font-size;
+                watermark-color <=> root.watermark-color;
                 is-processing: root.is-processing;
                 open-edit-pdf => { root.open-edit-pdf(); }
                 change-preview-page(p) => { root.change-preview-page(p); }
@@ -383,6 +401,7 @@ export component AppWindow inherits Window {
                 apply-delete-page => { root.apply-delete-page(); }
                 apply-watermark => { root.apply-watermark(); }
                 save-edited-pdf => { root.save-edited-pdf(); }
+                open-in-browser => { root.open-in-browser(); }
             }
 
             TabGabung {
@@ -543,12 +562,18 @@ export component AppWindow inherits Window {
             HorizontalLayout {
                 padding-left: 20px;
                 padding-right: 20px;
+                spacing: 12px;
                 alignment: space-between;
 
                 HorizontalLayout {
                     spacing: 8px;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+
                     VerticalLayout {
                         alignment: center;
+                        width: 8px;
+
                         Rectangle {
                             width: 8px;
                             height: 8px;
@@ -556,17 +581,20 @@ export component AppWindow inherits Window {
                             background: root.is-success ? #16a34a : (root.is-processing ? #eab308 : Theme.primary);
                         }
                     }
+
                     Text {
                         text: root.is-success ? root.status-msg : I18n.status-label + root.status-msg;
                         color: root.is-success ? #15803d : #475569;
                         font-weight: root.is-success ? 600 : 400;
                         font-size: 12px;
                         vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
                     }
                 }
 
                 Text {
-                    text: "© 2026 • by IT RS Hermina Grand Wisata";
+                    text: "© 2026 • by PStdio";
                     color: #64748b;
                     font-size: 11.5px;
                     vertical-alignment: center;

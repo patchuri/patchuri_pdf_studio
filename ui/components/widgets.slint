@@ -1,7 +1,8 @@
 import { Theme } from "theme.slint";
 import { I18n } from "i18n.slint";
+import { Design } from "../styles/design.slint";
 
-export { Theme, I18n }
+export { Theme, I18n, Design }
 export struct FileItem {
     index: int,
     name: string,
@@ -14,11 +15,11 @@ export component StyledInput inherits Rectangle {
     in property <InputType> input-type: InputType.text;
     in property <bool> enabled: true;
 
-    height: 40px;
-    border-radius: 8px;
+    height: Design.control-lg;
+    border-radius: Design.radius-md;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.primary : #cbd5e1;
-    background: input.has-focus ? #ffffff : #f8fafc;
+    border-color: input.has-focus ? Theme.primary : Design.border-strong;
+    background: input.has-focus ? Design.bg-surface : Design.bg-subtle;
 
     if root.text == "" && !input.has-focus: Text {
         x: 14px;
@@ -122,6 +123,8 @@ export component CheckboxItem inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
 
             Text {
                 text: root.text;
@@ -129,6 +132,7 @@ export component CheckboxItem inherits Rectangle {
                 font-size: 13px;
                 font-weight: 500;
                 vertical-alignment: center;
+                overflow: elide;
             }
         }
     }
@@ -202,12 +206,10 @@ export component RadioOptionCard inherits Rectangle {
     callback clicked();
 
     min-height: 58px;
-    border-radius: 9px;
+    border-radius: Design.radius-lg;
     border-width: root.selected ? 1.5px : 1px;
-    border-color: root.selected ? Theme.primary : (touch.has-hover ? #cbd5e1 : #e2e8f0);
-    background: root.selected ? Theme.soft-bg : (touch.has-hover ? #f8fafc : #ffffff);
-    drop-shadow-blur: root.selected ? 4px : 0px;
-    drop-shadow-color: Theme.shadow-color;
+    border-color: root.selected ? Theme.primary : (touch.has-hover ? Design.border-strong : Design.border);
+    background: root.selected ? Theme.soft-bg : (touch.has-hover ? Design.bg-subtle : Design.bg-surface);
 
     touch := TouchArea {
         mouse-cursor: pointer;
@@ -314,20 +316,17 @@ export component RibbonButton inherits Rectangle {
 
     min-width: root.min-btn-width;
     height: root.btn-height;
-    border-radius: 8px;
+    border-radius: Design.radius-md;
     border-width: root.primary && root.enabled ? 0px : 1px;
     border-color: !root.enabled
-        ? #e2e8f0
-        : (root.is-danger && touch.has-hover ? #fca5a5 : (touch.has-hover ? #94a3b8 : #cbd5e1));
+        ? Design.border-disabled
+        : (root.is-danger && touch.has-hover ? Design.border-danger-hover : (touch.has-hover ? Design.border-hover : Design.border));
     background: !root.enabled
-        ? (root.primary ? #f1f5f9 : #f8fafc)
+        ? (root.primary ? Design.bg-primary-disabled : Design.bg-disabled)
         : (root.primary
         ? (touch.has-hover ? Theme.primary-hover : Theme.primary)
-        : (root.is-danger && touch.has-hover ? #fef2f2 : (touch.has-hover ? #f8fafc : #ffffff)));
-    opacity: root.enabled ? 1.0 : 0.85;
-    drop-shadow-blur: root.primary && root.enabled ? 4px : (touch.has-hover ? 2px : 0px);
-    drop-shadow-color: root.primary ? Theme.shadow-color : #00000010;
-    drop-shadow-offset-y: 1px;
+        : (root.is-danger && touch.has-hover ? Design.bg-danger-hover : (touch.has-hover ? Design.bg-hover : Design.bg-surface)));
+    opacity: 1.0;
 
     touch := TouchArea {
         enabled: root.enabled;
@@ -336,9 +335,9 @@ export component RibbonButton inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
         alignment: center;
 
         if root.icon-path != "": VerticalLayout {
@@ -355,13 +354,14 @@ export component RibbonButton inherits Rectangle {
                     : (root.primary
                     ? #ffffff
                     : (root.is-danger ? (touch.has-hover ? #dc2626 : #b91c1c) : (touch.has-hover ? #0f172a : #475569)));
-                stroke-width: 2.0px;
+                stroke-width: Design.icon-stroke;
                 commands: root.icon-path;
             }
         }
 
         VerticalLayout {
             alignment: center;
+            min-width: 0px;
 
             Text {
                 text: root.label;
@@ -370,10 +370,11 @@ export component RibbonButton inherits Rectangle {
                     : (root.primary
                     ? #ffffff
                     : (root.is-danger ? (touch.has-hover ? #dc2626 : #b91c1c) : (touch.has-hover ? #0f172a : #334155)));
-                font-size: 13px;
+                font-size: 12.5px;
                 font-weight: 600;
                 vertical-alignment: center;
                 horizontal-alignment: center;
+                overflow: elide;
             }
         }
     }
@@ -390,20 +391,17 @@ export component SquareIconButton inherits Rectangle {
 
     width: root.btn-size;
     height: root.btn-size;
-    border-radius: 8px;
-    border-width: root.primary ? 0px : 1px;
+    border-radius: Design.radius-md;
+    border-width: root.primary && root.enabled ? 0px : 1px;
     border-color: !root.enabled
-        ? #e2e8f0
-        : (root.is-danger && touch.has-hover ? #fca5a5 : (touch.has-hover ? #94a3b8 : #cbd5e1));
+        ? Design.border-disabled
+        : (root.is-danger && touch.has-hover ? Design.border-danger-hover : (touch.has-hover ? Design.border-hover : Design.border-strong));
     background: !root.enabled
-        ? (root.primary ? #fca5a5 : #f8fafc)
+        ? (root.primary ? Design.bg-primary-disabled : Design.bg-disabled)
         : (root.primary
-        ? (touch.has-hover ? #B91C1C : #DC2626)
-        : (root.is-danger && touch.has-hover ? #fee2e2 : (touch.has-hover ? #f1f5f9 : #ffffff)));
-    opacity: root.enabled ? 1.0 : 0.5;
-    drop-shadow-blur: root.primary && root.enabled ? 4px : 0px;
-    drop-shadow-color: #dc262635;
-    drop-shadow-offset-y: 1px;
+        ? (touch.has-hover ? Theme.primary-hover : Theme.primary)
+        : (root.is-danger && touch.has-hover ? Design.bg-danger-hover : (touch.has-hover ? Design.bg-hover : Design.bg-surface)));
+    opacity: root.enabled ? 1.0 : 0.6;
 
     touch := TouchArea {
         enabled: root.enabled;
@@ -423,7 +421,7 @@ export component SquareIconButton inherits Rectangle {
             : (root.primary
             ? #ffffff
             : (root.is-danger && touch.has-hover ? #b91c1c : (touch.has-hover ? #0f172a : #334155)));
-        stroke-width: 2.2px;
+        stroke-width: Design.icon-stroke;
         commands: root.icon-path;
     }
 
@@ -465,7 +463,7 @@ export component ActionIconButton inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: touch.has-hover && root.is-danger ? #b91c1c : (touch.has-hover ? #0f172a : #334155);
-        stroke-width: 2.0px;
+        stroke-width: Design.icon-stroke;
         commands: root.icon-path;
     }
 }
@@ -475,15 +473,12 @@ export component ToolSegmentButton inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
 
-    width: 32px;
-    height: 28px;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: !root.enabled ? #e2e8f0 : (touch.has-hover ? Theme.primary : #cbd5e1);
-    background: !root.enabled ? #f8fafc : (touch.has-hover ? Theme.soft-bg : #ffffff);
+    width: 28px;
+    height: 26px;
+    border-radius: Design.radius-sm;
+    border-width: 0px;
+    background: root.enabled && touch.has-hover ? Design.bg-hover : transparent;
     opacity: root.enabled ? 1.0 : 0.45;
-    drop-shadow-blur: touch.has-hover && root.enabled ? 2px : 0px;
-    drop-shadow-color: Theme.shadow-color;
 
     touch := TouchArea {
         enabled: root.enabled;
@@ -506,15 +501,12 @@ export component ChevronNavButton inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked();
 
-    width: 32px;
-    height: 28px;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: !root.enabled ? #e2e8f0 : (touch.has-hover ? Theme.primary : #cbd5e1);
-    background: !root.enabled ? #f8fafc : (touch.has-hover ? Theme.soft-bg : #ffffff);
+    width: 28px;
+    height: 26px;
+    border-radius: Design.radius-sm;
+    border-width: 0px;
+    background: root.enabled && touch.has-hover ? Design.bg-hover : transparent;
     opacity: root.enabled ? 1.0 : 0.45;
-    drop-shadow-blur: touch.has-hover && root.enabled ? 2px : 0px;
-    drop-shadow-color: Theme.shadow-color;
 
     touch := TouchArea {
         enabled: root.enabled;
@@ -530,7 +522,7 @@ export component ChevronNavButton inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         stroke: !root.enabled ? #94a3b8 : (touch.has-hover ? Theme.primary : #334155);
-        stroke-width: 2.4px;
+        stroke-width: Design.icon-stroke;
         commands: root.direction == "left" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6";
     }
 }
@@ -576,7 +568,7 @@ export component NavTabButton inherits Rectangle {
                 viewbox-width: 24;
                 viewbox-height: 24;
                 stroke: root.is-active ? Theme.primary : (touch.has-hover ? #0f172a : #64748b);
-                stroke-width: root.is-active ? 2.2px : 1.8px;
+                stroke-width: root.is-active ? Design.icon-stroke-active : Design.icon-stroke;
                 commands: root.icon-path;
             }
         }

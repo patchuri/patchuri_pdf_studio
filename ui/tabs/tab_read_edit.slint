@@ -1,5 +1,5 @@
 import { ListView } from "std-widgets.slint";
-import { RibbonButton, ToolSegmentButton, StyledInput, Theme, I18n } from "../components/widgets.slint";
+import { RibbonButton, ToolSegmentButton, StyledInput, PresetChip, Theme, I18n } from "../components/widgets.slint";
 
 export component TabReadEdit inherits VerticalLayout {
     in property <bool> has-edit-file: false;
@@ -12,6 +12,8 @@ export component TabReadEdit inherits VerticalLayout {
     in-out property <string> watermark-text: "DOKUMEN RAHASIA";
     in-out property <string> watermark-x: "50";
     in-out property <string> watermark-y: "50";
+    in-out property <string> watermark-font-size: "18";
+    in-out property <string> watermark-color: "red";
     in property <bool> is-processing: false;
 
     callback open-edit-pdf();
@@ -23,43 +25,56 @@ export component TabReadEdit inherits VerticalLayout {
     callback apply-delete-page();
     callback apply-watermark();
     callback save-edited-pdf();
+    callback open-in-browser();
 
     width: 100%;
     height: 100%;
     spacing: 0px;
 
-    // Top Ribbon Toolbar (Segmented Controls & Action Groups)
+    // Top Ribbon Toolbar (Minimalist Flat Controls, Horizontally Scrollable)
     Rectangle {
-        height: 62px;
+        height: 52px;
         background: #ffffff;
         border-width: 1px;
         border-color: #e2e8f0;
+        clip: true;
 
-        HorizontalLayout {
-            padding-left: 20px;
-            padding-right: 20px;
-            padding-top: 12px;
-            padding-bottom: 12px;
-            spacing: 16px;
-            alignment: start;
+        Flickable {
+            width: 100%;
+            height: 100%;
+            interactive: true;
+            content-width: max(self.width, toolbar-row.preferred-width);
+            content-height: self.height;
+
+            toolbar-row := HorizontalLayout {
+                width: max(parent.width, self.preferred-width);
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 9px;
+                padding-bottom: 9px;
+                spacing: 10px;
+                alignment: start;
 
             // 1. Berkas Utama: Buka PDF (Merah) & Simpan
             HorizontalLayout {
-                spacing: 10px;
+                spacing: 8px;
                 alignment: center;
 
                 RibbonButton {
                     label: I18n.re-open-file;
                     icon-path: "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z";
                     primary: true;
-                    min-btn-width: 110px;
+                    min-btn-width: 0px;
+                    btn-height: 34px;
                     clicked => { root.open-edit-pdf(); }
                 }
 
                 RibbonButton {
                     label: I18n.is-en ? "Save" : "Simpan";
                     icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8";
-                    min-btn-width: 95px;
+                    min-btn-width: 0px;
+                    btn-height: 34px;
                     enabled: root.has-edit-file && !root.is-processing;
                     clicked => { root.save-edited-pdf(); }
                 }
@@ -68,43 +83,49 @@ export component TabReadEdit inherits VerticalLayout {
             // Divider 1
             VerticalLayout {
                 alignment: center;
-                Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
+                Rectangle { width: 1px; height: 20px; background: #e2e8f0; }
             }
 
-            // 2. Navigasi Halaman (Segmented Pill)
+            // 2. Navigasi Halaman (Minimalist Segmented Pill)
             VerticalLayout {
                 alignment: center;
                 Rectangle {
-                    height: 38px;
+                    height: 34px;
                     background: #f8fafc;
                     border-radius: 8px;
                     border-width: 1px;
-                    border-color: #cbd5e1;
+                    border-color: #e2e8f0;
 
                     HorizontalLayout {
-                        padding-left: 6px;
-                        padding-right: 6px;
-                        spacing: 4px;
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        spacing: 2px;
                         alignment: center;
 
-                        ToolSegmentButton {
-                            label: "<";
-                            enabled: root.has-edit-file && root.preview-page > 1 && !root.is-processing;
-                            clicked => { root.change-preview-page(root.preview-page - 1); }
+                        VerticalLayout {
+                            alignment: center;
+                            ToolSegmentButton {
+                                label: "<";
+                                enabled: root.has-edit-file && root.preview-page > 1 && !root.is-processing;
+                                clicked => { root.change-preview-page(root.preview-page - 1); }
+                            }
                         }
                         Text {
                             text: root.has-edit-file ? (root.preview-page + " / " + root.total-pages) : "0 / 0";
                             color: #1e293b;
-                            font-size: 13px;
+                            font-size: 12.5px;
                             font-weight: 600;
                             vertical-alignment: center;
-                            width: 78px;
+                            width: 56px;
                             horizontal-alignment: center;
                         }
-                        ToolSegmentButton {
-                            label: ">";
-                            enabled: root.has-edit-file && root.preview-page < root.total-pages && !root.is-processing;
-                            clicked => { root.change-preview-page(root.preview-page + 1); }
+                        VerticalLayout {
+                            alignment: center;
+                            ToolSegmentButton {
+                                label: ">";
+                                enabled: root.has-edit-file && root.preview-page < root.total-pages && !root.is-processing;
+                                clicked => { root.change-preview-page(root.preview-page + 1); }
+                            }
                         }
                     }
                 }
@@ -113,43 +134,49 @@ export component TabReadEdit inherits VerticalLayout {
             // Divider 2
             VerticalLayout {
                 alignment: center;
-                Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
+                Rectangle { width: 1px; height: 20px; background: #e2e8f0; }
             }
 
-            // 3. Kontrol Zoom (Segmented Pill)
+            // 3. Kontrol Zoom (Minimalist Segmented Pill)
             VerticalLayout {
                 alignment: center;
                 Rectangle {
-                    height: 38px;
+                    height: 34px;
                     background: #f8fafc;
                     border-radius: 8px;
                     border-width: 1px;
-                    border-color: #cbd5e1;
+                    border-color: #e2e8f0;
 
                     HorizontalLayout {
-                        padding-left: 6px;
-                        padding-right: 6px;
-                        spacing: 4px;
+                        padding-left: 4px;
+                        padding-right: 4px;
+                        spacing: 2px;
                         alignment: center;
 
-                        ToolSegmentButton {
-                            label: "-";
-                            enabled: root.has-edit-file && root.zoom-percent > 50;
-                            clicked => { root.zoom-out(); }
+                        VerticalLayout {
+                            alignment: center;
+                            ToolSegmentButton {
+                                label: "-";
+                                enabled: root.has-edit-file && root.zoom-percent > 50;
+                                clicked => { root.zoom-out(); }
+                            }
                         }
                         Text {
                             text: root.zoom-percent + "%";
                             color: #1e293b;
-                            font-size: 13px;
+                            font-size: 12.5px;
                             font-weight: 600;
                             vertical-alignment: center;
-                            width: 58px;
+                            width: 46px;
                             horizontal-alignment: center;
                         }
-                        ToolSegmentButton {
-                            label: "+";
-                            enabled: root.has-edit-file && root.zoom-percent < 200;
-                            clicked => { root.zoom-in(); }
+                        VerticalLayout {
+                            alignment: center;
+                            ToolSegmentButton {
+                                label: "+";
+                                enabled: root.has-edit-file && root.zoom-percent < 200;
+                                clicked => { root.zoom-in(); }
+                            }
                         }
                     }
                 }
@@ -158,18 +185,19 @@ export component TabReadEdit inherits VerticalLayout {
             // Divider 3
             VerticalLayout {
                 alignment: center;
-                Rectangle { width: 1px; height: 26px; background: #cbd5e1; }
+                Rectangle { width: 1px; height: 20px; background: #e2e8f0; }
             }
 
-            // 4. Alat Manipulasi Halaman: Putar & Hapus (Bersih dari Tofu Glyphs)
+            // 4. Alat Manipulasi Halaman: Putar & Hapus
             HorizontalLayout {
-                spacing: 10px;
+                spacing: 8px;
                 alignment: center;
 
                 RibbonButton {
                     label: I18n.is-en ? "Rotate -90°" : "Putar -90°";
                     icon-path: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
-                    min-btn-width: 110px;
+                    min-btn-width: 0px;
+                    btn-height: 34px;
                     enabled: root.has-edit-file && !root.is-processing;
                     clicked => { root.apply-rotate(-90); }
                 }
@@ -177,7 +205,8 @@ export component TabReadEdit inherits VerticalLayout {
                 RibbonButton {
                     label: I18n.is-en ? "Rotate +90°" : "Putar +90°";
                     icon-path: "M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5";
-                    min-btn-width: 110px;
+                    min-btn-width: 0px;
+                    btn-height: 34px;
                     enabled: root.has-edit-file && !root.is-processing;
                     clicked => { root.apply-rotate(90); }
                 }
@@ -185,11 +214,33 @@ export component TabReadEdit inherits VerticalLayout {
                 RibbonButton {
                     label: I18n.is-en ? "Delete Page" : "Hapus Hal";
                     icon-path: "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
-                    min-btn-width: 115px;
+                    min-btn-width: 0px;
+                    btn-height: 34px;
                     is-danger: true;
                     enabled: root.has-edit-file && root.total-pages > 1 && !root.is-processing;
                     clicked => { root.apply-delete-page(); }
                 }
+            }
+
+            // Divider 4
+            VerticalLayout {
+                alignment: center;
+                Rectangle { width: 1px; height: 20px; background: #e2e8f0; }
+            }
+
+            // 5. Editor HTML Eksternal
+            HorizontalLayout {
+                alignment: center;
+
+                RibbonButton {
+                    label: "Edit in Browser";
+                    icon-path: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6 M15 3h6v6 M10 14L21 3";
+                    min-btn-width: 0px;
+                    btn-height: 34px;
+                    enabled: !root.is-processing;
+                    clicked => { root.open-in-browser(); }
+                }
+            }
             }
         }
     }
@@ -201,7 +252,9 @@ export component TabReadEdit inherits VerticalLayout {
 
         // KOLOM KIRI: SIDEBAR THUMBNAIL HALAMAN
         Rectangle {
-            width: root.has-edit-file ? 175px : 0px;
+            min-width: root.has-edit-file ? 140px : 0px;
+            max-width: root.has-edit-file ? 175px : 0px;
+            horizontal-stretch: root.has-edit-file ? 0.2 : 0;
             visible: root.has-edit-file;
             background: #f8fafc;
             border-width: 1px;
@@ -371,7 +424,9 @@ export component TabReadEdit inherits VerticalLayout {
 
         // KOLOM KANAN: PANEL PROPERTI EDIT & ANOTASI
         Rectangle {
-            width: root.has-edit-file ? 295px : 0px;
+            min-width: root.has-edit-file ? 245px : 0px;
+            max-width: root.has-edit-file ? 295px : 0px;
+            horizontal-stretch: root.has-edit-file ? 0.3 : 0;
             visible: root.has-edit-file;
             background: #ffffff;
             border-width: 1px;
@@ -392,6 +447,7 @@ export component TabReadEdit inherits VerticalLayout {
                     HorizontalLayout {
                         padding-left: 16px;
                         padding-right: 16px;
+                        spacing: 8px;
                         alignment: space-between;
                         Text {
                             text: I18n.is-en ? "Properties & Annotations" : "Properti & Anotasi";
@@ -399,6 +455,8 @@ export component TabReadEdit inherits VerticalLayout {
                             font-size: 13px;
                             font-weight: 700;
                             vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
                         }
                         Rectangle {
                             background: Theme.badge-bg;
@@ -421,9 +479,11 @@ export component TabReadEdit inherits VerticalLayout {
 
                 Flickable {
                     vertical-stretch: 1;
-                    content-height: 470px;
+                    interactive: true;
+                    content-height: max(self.height, right-props-col.preferred-height);
 
-                    VerticalLayout {
+                    right-props-col := VerticalLayout {
+                        width: parent.width;
                         padding: 16px;
                         spacing: 14px;
                         alignment: start;
@@ -473,11 +533,11 @@ export component TabReadEdit inherits VerticalLayout {
                             }
                         }
 
-                        // Input Teks Stempel
+                        // Input Teks Stempel + Preset Cepat
                         VerticalLayout {
-                            spacing: 4px;
+                            spacing: 6px;
                             Text {
-                                text: I18n.is-en ? "Text / Red Stamp" : "Teks / Stempel Merah";
+                                text: I18n.is-en ? "Stamp / Watermark Text" : "Teks / Stempel PDF";
                                 color: #334155;
                                 font-size: 12px;
                                 font-weight: 600;
@@ -485,6 +545,139 @@ export component TabReadEdit inherits VerticalLayout {
                             StyledInput {
                                 text <=> root.watermark-text;
                                 placeholder: I18n.is-en ? "Enter text..." : "Masukkan teks...";
+                            }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                PresetChip {
+                                    label: "RAHASIA";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-text = "DOKUMEN RAHASIA"; }
+                                }
+                                PresetChip {
+                                    label: "LUNAS";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-text = "LUNAS"; }
+                                }
+                                PresetChip {
+                                    label: "DRAFT";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-text = "DRAFT"; }
+                                }
+                                PresetChip {
+                                    label: "ASLI";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-text = "ASLI"; }
+                                }
+                            }
+                        }
+
+                        // Ukuran Font & Warna Teks
+                        HorizontalLayout {
+                            spacing: 10px;
+
+                            VerticalLayout {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+                                Text {
+                                    text: I18n.is-en ? "Size (Pt)" : "Ukuran (Pt)";
+                                    color: #334155;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                                HorizontalLayout {
+                                    spacing: 4px;
+                                    for sz in ["12", "18", "24", "36"]: Rectangle {
+                                        horizontal-stretch: 1;
+                                        height: 28px;
+                                        border-radius: 6px;
+                                        border-width: 1px;
+                                        border-color: root.watermark-font-size == sz ? Theme.primary : #e2e8f0;
+                                        background: root.watermark-font-size == sz ? Theme.soft-bg : #f8fafc;
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.watermark-font-size = sz; }
+                                        }
+                                        Text {
+                                            text: sz;
+                                            color: root.watermark-font-size == sz ? Theme.primary : #475569;
+                                            font-size: 11px;
+                                            font-weight: 600;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: I18n.is-en ? "Color" : "Warna";
+                                    color: #334155;
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                }
+                                HorizontalLayout {
+                                    spacing: 5px;
+                                    height: 28px;
+                                    Rectangle {
+                                        width: 22px; height: 22px; border-radius: 11px;
+                                        background: #dc2626;
+                                        border-width: root.watermark-color == "red" ? 2px : 0px;
+                                        border-color: #0f172a;
+                                        TouchArea { mouse-cursor: pointer; clicked => { root.watermark-color = "red"; } }
+                                    }
+                                    Rectangle {
+                                        width: 22px; height: 22px; border-radius: 11px;
+                                        background: #0f172a;
+                                        border-width: root.watermark-color == "black" ? 2px : 0px;
+                                        border-color: #dc2626;
+                                        TouchArea { mouse-cursor: pointer; clicked => { root.watermark-color = "black"; } }
+                                    }
+                                    Rectangle {
+                                        width: 22px; height: 22px; border-radius: 11px;
+                                        background: #2563eb;
+                                        border-width: root.watermark-color == "blue" ? 2px : 0px;
+                                        border-color: #0f172a;
+                                        TouchArea { mouse-cursor: pointer; clicked => { root.watermark-color = "blue"; } }
+                                    }
+                                    Rectangle {
+                                        width: 22px; height: 22px; border-radius: 11px;
+                                        background: #16a34a;
+                                        border-width: root.watermark-color == "green" ? 2px : 0px;
+                                        border-color: #0f172a;
+                                        TouchArea { mouse-cursor: pointer; clicked => { root.watermark-color = "green"; } }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Posisi Cepat
+                        VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: I18n.is-en ? "Quick Position" : "Posisi Cepat";
+                                color: #334155;
+                                font-size: 12px;
+                                font-weight: 600;
+                            }
+                            HorizontalLayout {
+                                spacing: 4px;
+                                PresetChip {
+                                    label: I18n.is-en ? "Top" : "Atas";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-x = "50"; root.watermark-y = "780"; }
+                                }
+                                PresetChip {
+                                    label: I18n.is-en ? "Center" : "Tengah";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-x = "200"; root.watermark-y = "420"; }
+                                }
+                                PresetChip {
+                                    label: I18n.is-en ? "Bottom" : "Bawah";
+                                    horizontal-stretch: 1;
+                                    clicked => { root.watermark-x = "50"; root.watermark-y = "45"; }
+                                }
                             }
                         }
 
