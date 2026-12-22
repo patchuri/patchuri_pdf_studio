@@ -29,8 +29,8 @@ export component TabSettings inherits Rectangle {
 
         settings-content := VerticalLayout {
             width: parent.width;
-            padding: 24px;
-            spacing: 20px;
+            padding: 14px;
+            spacing: 12px;
 
             // ================= HEADER TAB PENGATURAN =================
             Rectangle {
@@ -98,13 +98,13 @@ export component TabSettings inherits Rectangle {
 
             // ================= GRID DUA KOLOM PENGATURAN =================
             HorizontalLayout {
-                spacing: 20px;
+                spacing: 12px;
 
                 // ---------- KOLOM KIRI: TEMA & BAHASA ----------
                 VerticalLayout {
                     horizontal-stretch: 1;
                     min-width: 0px;
-                    spacing: 20px;
+                    spacing: 12px;
 
                     // KARTU 1: TEMA VISUAL
                     Rectangle {
@@ -217,7 +217,7 @@ export component TabSettings inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     min-width: 0px;
-                    spacing: 20px;
+                    spacing: 12px;
 
                     // KARTU 3: KINERJA MESIN & PRATINJAU
                     Rectangle {
@@ -425,8 +425,9 @@ export component TabSettings inherits Rectangle {
                         alignment: center;
                         RibbonButton {
                             label: I18n.set-btn-reset;
-                            min-btn-width: 200px;
-                            btn-height: 40px;
+                            icon-path: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
+                            min-btn-width: 170px;
+                            btn-height: 36px;
                             clicked => { root.setting-reset-defaults(); }
                         }
                     }
@@ -435,9 +436,10 @@ export component TabSettings inherits Rectangle {
                         alignment: center;
                         RibbonButton {
                             label: I18n.set-btn-save;
+                            icon-path: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z M17 21v-8H7v8 M7 3v5h8";
                             primary: true;
-                            min-btn-width: 180px;
-                            btn-height: 42px;
+                            min-btn-width: 170px;
+                            btn-height: 36px;
                             clicked => { root.setting-save(); }
                         }
                     }

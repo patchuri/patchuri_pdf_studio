@@ -205,7 +205,7 @@ export component RadioOptionCard inherits Rectangle {
     in property <string> subtitle: "";
     callback clicked();
 
-    min-height: 58px;
+    min-height: 46px;
     border-radius: Design.radius-lg;
     border-width: root.selected ? 1.5px : 1px;
     border-color: root.selected ? Theme.primary : (touch.has-hover ? Design.border-strong : Design.border);
@@ -217,11 +217,11 @@ export component RadioOptionCard inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 14px;
-        padding-right: 14px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        spacing: 12px;
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 10px;
         alignment: start;
 
         // Lingkaran Radio Button
@@ -310,8 +310,8 @@ export component RibbonButton inherits Rectangle {
     in property <bool> primary: false;
     in property <bool> is-danger: false;
     in property <bool> enabled: true;
-    in property <length> min-btn-width: 95px;
-    in property <length> btn-height: 38px;
+    in property <length> min-btn-width: 84px;
+    in property <length> btn-height: 34px;
     callback clicked();
 
     min-width: root.min-btn-width;
@@ -335,8 +335,8 @@ export component RibbonButton inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
+        padding-left: 10px;
+        padding-right: 10px;
         spacing: 6px;
         alignment: center;
 
@@ -552,19 +552,19 @@ export component NavTabButton inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        spacing: 6px;
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 5px;
         alignment: center;
 
         // Ikon dibungkus VerticalLayout dengan alignment: center agar berada PERSIS di tengah vertikal sejajar teks
         if root.icon-path != "": VerticalLayout {
             alignment: center;
-            width: 16px;
+            width: 14px;
 
             Path {
-                width: 16px;
-                height: 16px;
+                width: 14px;
+                height: 14px;
                 viewbox-width: 24;
                 viewbox-height: 24;
                 stroke: root.is-active ? Theme.primary : (touch.has-hover ? #0f172a : #64748b);
@@ -579,7 +579,7 @@ export component NavTabButton inherits Rectangle {
             Text {
                 text: root.label;
                 color: root.is-active ? Theme.primary : (touch.has-hover ? #0f172a : #475569);
-                font-size: 13px;
+                font-size: 12.5px;
                 font-weight: root.is-active ? 700 : 600;
                 vertical-alignment: center;
             }
@@ -588,8 +588,8 @@ export component NavTabButton inherits Rectangle {
 
     // Indicator Line Underline untuk tab aktif (Menempel di garis pembatas bawah)
     Rectangle {
-        y: parent.height - 3px;
-        height: 3px;
+        y: parent.height - 2px;
+        height: 2px;
         width: parent.width;
         background: root.is-active ? Theme.primary : transparent;
         border-radius: 1.5px;

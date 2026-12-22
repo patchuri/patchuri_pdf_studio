@@ -20,13 +20,13 @@ export component TabSplitter inherits VerticalLayout {
 
     width: 100%;
     height: 100%;
-    padding: 20px;
+    padding: 12px;
     spacing: 0px;
 
     HorizontalLayout {
         width: 100%;
         height: 100%;
-        spacing: 20px;
+        spacing: 12px;
 
         // ================= KARTU KIRI: PILIH SUMBER & PRATINJAU =================
         Rectangle {
@@ -38,8 +38,8 @@ export component TabSplitter inherits VerticalLayout {
             border-color: #e2e8f0;
 
             VerticalLayout {
-                padding: 20px;
-                spacing: 12px;
+                padding: 14px;
+                spacing: 10px;
 
                 // Judul Bagian Kiri
                 HorizontalLayout {
@@ -317,8 +317,8 @@ export component TabSplitter inherits VerticalLayout {
 
                 right-split-col := VerticalLayout {
                     width: parent.width;
-                    padding: 20px;
-                    spacing: 14px;
+                    padding: 14px;
+                    spacing: 10px;
 
                     // Judul Bagian Kanan
                 Text {
@@ -422,7 +422,7 @@ export component TabSplitter inherits VerticalLayout {
                     }
 
                     // Kotak Ringkasan Hasil Pemisahan (Mengisi Ruang Kosong Secara Elegan)
-                Rectangle {
+                    Rectangle {
                         border-radius: 9px;
                         border-width: 1px;
                         border-color: #e2e8f0;
@@ -454,46 +454,45 @@ export component TabSplitter inherits VerticalLayout {
                                     font-size: 12px;
                                     font-weight: 600;
                                     color: #0f172a;
+                                    horizontal-stretch: 1;
                                     overflow: elide;
                                 }
                             }
 
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text { text: I18n.split-target-result; font-size: 12px; color: #64748b; width: 85px; }
-                            Text {
-                                text: root.split-mode == "range"
-                                    ? ("Rentang: " + root.split-range + " (1 PDF baru)")
-                                    : (root.split-total-pages > 0 ? (root.split-total-pages + " file PDF baru") : "Tiap halaman menjadi 1 file");
-                                font-size: 12px;
-                                font-weight: 700;
-                                color: Theme.soft-text;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text { text: I18n.split-target-result; font-size: 12px; color: #64748b; width: 85px; }
+                                Text {
+                                    text: root.split-mode == "range"
+                                        ? ("Rentang: " + root.split-range + " (1 PDF baru)")
+                                        : (root.split-total-pages > 0 ? (root.split-total-pages + " file PDF baru") : "Tiap halaman menjadi 1 file");
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    color: Theme.soft-text;
+                                    horizontal-stretch: 1;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
                     }
 
                     // Spacer / Penolak Vertikal
-                Rectangle {
+                    Rectangle {
                         vertical-stretch: 1;
                     }
 
-                    // Tombol Eksekusi Merah Solid di Kanan Bawah
-                HorizontalLayout {
-                        alignment: end;
-
-                        RibbonButton {
-                            label: root.is-processing ? I18n.split-btn-processing : I18n.split-btn-run;
-                            icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
-                            primary: true;
-                            min-btn-width: 200px;
-                            btn-height: 44px;
-                            enabled: root.split-file-path != "" && !root.is-processing;
-                            clicked => { root.handle-split(); }
-                        }
+                    // Tombol Eksekusi Merah Solid
+                    RibbonButton {
+                        label: root.is-processing ? I18n.split-btn-processing : I18n.split-btn-run;
+                        icon-path: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.12 15.88 M14.47 14.48L20 20 M8.12 8.12L12 12";
+                        primary: true;
+                        min-btn-width: 0px;
+                        btn-height: 44px;
+                        enabled: root.split-file-path != "" && !root.is-processing;
+                        clicked => { root.handle-split(); }
                     }
                 }
             }
         }
     }
-}
 }

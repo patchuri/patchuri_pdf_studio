@@ -200,17 +200,17 @@ export component AppWindow inherits Window {
 
         // 1. Top Signature Header (Gradasi Mengikuti Tema Aktif)
         Rectangle {
-            height: 52px;
+            height: 44px;
             background: Theme.header-gradient;
 
             HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 20px;
+                padding-left: 14px;
+                padding-right: 14px;
                 alignment: space-between;
 
                 // Kiri: Brand Logo & Title
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: 10px;
                     alignment: start;
                     horizontal-stretch: 1;
                     min-width: 0px;
@@ -218,17 +218,17 @@ export component AppWindow inherits Window {
                     // Logo Box White (Menggunakan ikon aplikasi yang sama dengan titlebar)
                     VerticalLayout {
                         alignment: center;
-                        width: 34px;
+                        width: 28px;
 
                         Rectangle {
-                            width: 34px;
-                            height: 34px;
-                            border-radius: 8px;
+                            width: 28px;
+                            height: 28px;
+                            border-radius: 6px;
                             background: #ffffff;
 
                             Image {
-                                width: 24px;
-                                height: 24px;
+                                width: 20px;
+                                height: 20px;
                                 x: (parent.width - self.width) / 2;
                                 y: (parent.height - self.height) / 2;
                                 source: @image-url("../assets/pdf.png");
@@ -239,14 +239,14 @@ export component AppWindow inherits Window {
 
                     VerticalLayout {
                         alignment: center;
-                        spacing: 2px;
+                        spacing: 1px;
                         horizontal-stretch: 1;
                         min-width: 0px;
 
                         Text {
                             text: "PatchX PDF Studio";
                             color: #ffffff;
-                            font-size: 15.5px;
+                            font-size: 14px;
                             font-weight: 700;
                             overflow: elide;
                         }
@@ -254,7 +254,7 @@ export component AppWindow inherits Window {
                         Text {
                             text: "Native Rust GPU-Accelerated PDF Utility Suite";
                             color: Theme.header-subtitle;
-                            font-size: 11px;
+                            font-size: 10.5px;
                             font-weight: 400;
                             overflow: elide;
                         }
@@ -268,7 +268,7 @@ export component AppWindow inherits Window {
                     Text {
                         text: "v0.2.0 Slint";
                         color: Theme.header-subtitle;
-                        font-size: 11.5px;
+                        font-size: 11px;
                         font-weight: 500;
                     }
                 }
@@ -277,7 +277,7 @@ export component AppWindow inherits Window {
 
         // 2. Tab Navigation Bar (Latar Putih dengan Navigasi Tab Flat & Indikator Underline Merah)
         Rectangle {
-            height: 46px;
+            height: 38px;
             background: #ffffff;
 
             // Garis pembatas bawah bar tab
@@ -554,15 +554,15 @@ export component AppWindow inherits Window {
 
         // 4. Footer Status Bar
         Rectangle {
-            height: 32px;
+            height: 26px;
             background: #f8fafc;
             border-width: 1px;
             border-color: #e2e8f0;
 
             HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 20px;
-                spacing: 12px;
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 10px;
                 alignment: space-between;
 
                 HorizontalLayout {

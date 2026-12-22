@@ -184,8 +184,8 @@ pub fn render_pdf_page_to_slint_image(pdf_path: &Path, page_num: u32) -> Option<
     let page_idx = page_num.saturating_sub(1) as u16;
     let page = doc.pages().get(page_idx).ok()?;
     let render_config = PdfRenderConfig::new()
-        .set_target_width(1100)
-        .set_maximum_height(1500);
+        .set_target_width(1600)
+        .set_maximum_height(2200);
 
     let bitmap = page.render_with_config(&render_config).ok()?;
     let rgba = bitmap.as_rgba_bytes();
@@ -207,8 +207,8 @@ pub fn render_pdf_page_with_rotation_to_slint_image(
     let page_idx = page_num.saturating_sub(1) as u16;
     let page = doc.pages().get(page_idx).ok()?;
     let render_config = PdfRenderConfig::new()
-        .set_target_width(1100)
-        .set_maximum_height(1500);
+        .set_target_width(1600)
+        .set_maximum_height(2200);
 
     let bitmap = page.render_with_config(&render_config).ok()?;
     let rgba = bitmap.as_rgba_bytes();

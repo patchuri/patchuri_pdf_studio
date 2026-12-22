@@ -22,8 +22,8 @@ export component TabAbout inherits Rectangle {
 
         about-content := VerticalLayout {
             width: parent.width;
-            padding: 24px;
-            spacing: 20px;
+            padding: 14px;
+            spacing: 12px;
 
             // ================= HERO BANNER BESAR =================
             Rectangle {
@@ -610,22 +610,24 @@ export component TabAbout inherits Rectangle {
 
                         RibbonButton {
                             label: I18n.about-btn-sysinfo;
-                            min-btn-width: 170px;
-                            btn-height: 40px;
+                            icon-path: "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1";
+                            min-btn-width: 155px;
+                            btn-height: 36px;
                             clicked => { root.about-copy-sysinfo(); }
                         }
                     }
 
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: 10px;
 
                         VerticalLayout {
                             alignment: center;
 
                             RibbonButton {
                                 label: I18n.about-btn-docs;
-                                min-btn-width: 190px;
-                                btn-height: 40px;
+                                icon-path: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z";
+                                min-btn-width: 165px;
+                                btn-height: 36px;
                                 clicked => { root.about-open-docs(); }
                             }
                         }
@@ -635,9 +637,10 @@ export component TabAbout inherits Rectangle {
 
                             RibbonButton {
                                 label: I18n.about-btn-update;
+                                icon-path: "M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8 M21 3v5h-5";
                                 primary: true;
-                                min-btn-width: 180px;
-                                btn-height: 42px;
+                                min-btn-width: 155px;
+                                btn-height: 36px;
                                 clicked => { root.about-check-update(); }
                             }
                         }
